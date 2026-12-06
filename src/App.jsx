@@ -210,8 +210,8 @@ function wantsAuthScreen() {
 
 function DemoBanner({ onSignup, onSignin }) {
   return (
-    <div role="status" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:C.gp,border:`1px solid ${C.bdr}`,borderRadius:12,padding:"8px 12px",marginBottom:14,fontFamily:F.body}}>
-      <span style={{fontSize:12.5,color:C.text,fontWeight:500,flex:1,minWidth:180}}>Demo mode — this farm lives only on this device. Create a free account to keep it and get 7 days free with everything unlocked.</span>
+    <div role="status" className="mt-demo" style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",background:C.gp,border:`1px solid ${C.bdr}`,borderRadius:12,padding:"8px 12px",marginBottom:14,fontFamily:F.body}}>
+      <span className="mt-demo-text" style={{fontSize:12.5,color:C.text,fontWeight:500,flex:1,minWidth:180}}><span className="mt-demo-long">Demo mode — this farm lives only on this device. Create a free account to keep it and get 7 days free with everything unlocked.</span><span className="mt-demo-short">Demo farm</span></span>
       {onSignin && <button type="button" onClick={onSignin} style={{border:`1px solid ${C.bdr}`,background:"transparent",color:C.text,cursor:"pointer",borderRadius:10,padding:"7px 12px",fontSize:12.5,fontWeight:600,fontFamily:F.body,whiteSpace:"nowrap"}}>Sign in</button>}
       <button type="button" onClick={onSignup} style={{border:"none",background:C.green,color:"#fff",cursor:"pointer",borderRadius:10,padding:"7px 12px",fontSize:12.5,fontWeight:700,fontFamily:F.body,whiteSpace:"nowrap"}}>Create free account</button>
     </div>

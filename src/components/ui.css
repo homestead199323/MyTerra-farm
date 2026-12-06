@@ -19,6 +19,9 @@
   .mt-pagehead-actions:has(>:only-child){flex:0 0 auto}
   .mt-pagehead-actions>:only-child{flex:0 0 auto}
 }
+/* demo banner: one line on a phone, so the page it sits on starts on the first screen */
+.mt-demo-short{display:none}
+@media(max-width:560px){.mt-demo{gap:8px!important;padding:6px 8px 6px 12px!important}.mt-demo-text{min-width:0!important;font-weight:600!important}.mt-demo-long{display:none}.mt-demo-short{display:inline}.mt-demo button{padding:7px 10px!important}}
 /* segmented tabs (Plan, Learn, Insights) */
 .mt-seg{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;background:var(--surface-soft);border-radius:12px}
 .mt-seg button{border:0;background:transparent;color:var(--color-text-2);font:600 13.5px/1 Inter,-apple-system,sans-serif;min-height:38px;padding:0 16px;border-radius:9px;cursor:pointer}
