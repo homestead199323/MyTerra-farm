@@ -90,7 +90,7 @@ export default function Financials({data, setData}) {
   return (
     <div className="page-enter mt-money" style={SX.mw800}>
       <PageHead title="Money" sub="Costs and income">
-        <Btn onClick={openAdd}>+ Add an entry</Btn>
+        {items.length > 0 && <Btn onClick={openAdd}>+ Add an entry</Btn>}
       </PageHead>
       {/* 6.6.1 — empty state replaces the body when there are zero entries */}
       {items.length === 0 ? (

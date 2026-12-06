@@ -35,7 +35,7 @@
 
   /* ── Feedback — muted, sparing ── */
   --color-red: #ce4f45;
-  --color-orange: #c97f17;
+  --color-orange: #9a5f0a;       /* text-safe: 5.2:1 on white, 4.7:1 on the cream band, white on it 5.2:1 */
   --color-blue: #2f7de0;
   --color-yellow: #c29a17;
 
@@ -409,7 +409,7 @@ body {
    ═══════════════════════════════════════════ */
 
 button {
-  transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: background-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), border-color 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -462,7 +462,7 @@ button[data-icon] { min-height: unset; }
 
 /* ── Card hover lift ── */
 .card-hover {
-  transition: all 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition: box-shadow 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94), transform 0.25s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 .card-hover:hover {
   transform: translateY(-2px);
@@ -611,7 +611,7 @@ input[type="checkbox"]:active {
 
 input[type="text"], input[type="number"], input[type="date"],
 input[type="email"], input[type="url"], select, textarea {
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   border: 1.5px solid var(--color-border) !important;
   border-radius: var(--radius-sm) !important;
 }

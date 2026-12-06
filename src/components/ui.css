@@ -19,7 +19,12 @@
   .mt-pagehead-actions:has(>:only-child){flex:0 0 auto}
   .mt-pagehead-actions>:only-child{flex:0 0 auto}
 }
-@media(max-width:520px){.mt-seg button{padding:0 8px}}
+/* segmented tabs (Plan, Learn, Insights) */
+.mt-seg{display:inline-flex;gap:4px;padding:4px;margin:0 0 18px;background:var(--surface-soft);border-radius:12px}
+.mt-seg button{border:0;background:transparent;color:var(--color-text-2);font:600 13.5px/1 Inter,-apple-system,sans-serif;min-height:38px;padding:0 16px;border-radius:9px;cursor:pointer}
+.mt-seg button[aria-selected=true]{background:var(--color-card);color:var(--color-text);box-shadow:0 1px 3px #0000001f}
+.mt-seg button:focus-visible{outline:2px solid #356b53;outline-offset:1px}
+@media(max-width:520px){.mt-seg{display:flex}.mt-seg button{flex:1;padding:0 8px}}
 .overlay-body .mt-actions>.mt-danger-link{flex:0 0 auto!important;min-width:0}
 .overlay-body>.mt-actions.is-inline:last-child{position:static!important;margin:14px 0 0!important;padding:0!important;border:0!important;background:none!important}
 /* Three numbers side by side on a phone too (Money, Pantry), instead of three full-width cards. */

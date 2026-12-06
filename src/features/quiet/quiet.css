@@ -233,6 +233,9 @@ button.q-plant-row{cursor:pointer}button.q-plant-row:hover,button.q-plant-row:fo
   .pg-sub{display:none!important}.pg-h2{font-size:26px!important}.pg-head{align-items:center!important}.pg-head button{white-space:nowrap}
   /* browsing guides: two compact columns; calendar numbers in one row */
   .lr-grid{grid-template-columns:1fr 1fr!important;gap:8px!important}
+  /* guide filters: one row that scrolls sideways, so the first guide is on the first screen */
+  .lr-filters{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px!important;padding:2px 16px 6px}
+  .lr-filters::-webkit-scrollbar{display:none}.lr-filters>button{flex:none}
   .cal-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}.cal-stats>*{padding:10px!important;min-width:0}
   /* assistant: a smaller button that slides away while you scroll down; the chat is a full-height sheet */
   .mt-fab{display:none!important} /* on a phone the assistant is the Ask item in the tab bar */

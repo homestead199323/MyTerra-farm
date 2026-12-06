@@ -151,7 +151,7 @@ export default function Pantry({ data, setData, pageData, clearPageData }) {
         </button>
       </PageHead>
 
-      <section className="q-stock-stats">
+      {(lines.length > 0 || soldMonth > 0 || unpaid > 0) && <section className="q-stock-stats">
         <div>
           <small>In stock</small>
           <strong>{lines.length}</strong>
@@ -167,7 +167,7 @@ export default function Pantry({ data, setData, pageData, clearPageData }) {
           <strong>{money(soldMonth)}</strong>
           <span className={unpaid > 0 ? "is-due" : ""}>{unpaid > 0 ? `${money(unpaid)} to collect` : "all paid"}</span>
         </div>
-      </section>
+      </section>}
 
       <div className="q-stock-filters" role="group" aria-label="Filter by category">
         {["All", ...CATS].map((c) => (

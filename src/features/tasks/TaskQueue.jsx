@@ -71,6 +71,9 @@ const TaskRow = React.memo(function TaskRow({t, onOpen, onToggleStep, onMarkDone
       <div
         ref={onRef || undefined}
         onClick={clickable && onOpen && !completing ? onOpen : undefined}
+        role={clickable && onOpen ? "button" : undefined}
+        tabIndex={clickable && onOpen ? 0 : undefined}
+        onKeyDown={clickable && onOpen && !completing ? (e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onOpen(e); } } : undefined}
         style={{
           display:"flex",alignItems:"center",gap:12,
           padding:"12px 14px",

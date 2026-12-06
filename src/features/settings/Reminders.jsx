@@ -33,7 +33,7 @@ export default function Reminders({ rowBtn, ico, sectionLabel }) {
   function run(fn, okText) {
     setBusy(true); setMsg(null);
     fn().then(function () { if (okText) setMsg({ tone: "ok", text: okText }); })
-      .catch(function (e) { setMsg({ tone: "err", text: (e && e.message) || "Something went wrong." }); })
+      .catch(function (e) { setMsg({ tone: "err", text: (e && e.message) || "Couldn't change your reminders. Check your connection and try again." }); })
       .then(function () { setBusy(false); });
   }
 

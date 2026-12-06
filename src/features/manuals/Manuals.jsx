@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { C, F, SX } from "../../lib/theme";
+import { Sun, Droplet, Clock, Coins, Package } from "lucide-react";
 
 /* Jump links for a long guide: one chip per section found on the page after it renders (built straight in the
    DOM, the sections are not known up front). Fewer than four sections: no bar. */
@@ -58,26 +59,26 @@ function Manuals({data}) {
       {tab==="crops"&&<>
         {/* 6.7.2 — sticky search bar */}
         <div style={{position:"sticky",top:0,background:C.bg,zIndex:5,padding:"4px 0 8px",marginBottom:4}}>
-          <Inp placeholder="Search crops..." value={s} onChange={e=>setS(e.target.value)}/>
+          <Inp aria-label="Search crops" placeholder="Search crops..." value={s} onChange={e=>setS(e.target.value)}/>
         </div>
         {/* 6.7.1 — visual card grid (replaces admin-style rows) */}
         <div className="lr-grid" style={{display:"grid",gridTemplateColumns:"repeat(auto-fill, minmax(180px, 1fr))",gap:10,marginTop:8}}>{fil.map(c=>(
-          <div key={c.name} {...press(()=>setSel(c))} style={{background:C.card,borderRadius:C.r,boxShadow:C.sh,cursor:"pointer",padding:"10px 10px 12px",borderTop:`4px solid ${c.color}`,display:"flex",flexDirection:"column",gap:6}}>
+          <div key={c.name} {...press(()=>setSel(c))} style={{background:C.card,borderRadius:C.r,boxShadow:C.sh,cursor:"pointer",padding:"10px 10px 12px",display:"flex",flexDirection:"column",gap:6}}>
             <div className="lr-art" style={{display:"flex",justifyContent:"center",alignItems:"center",height:"clamp(96px, 9vw, 112px)"}}><FarmIcon name={c.name} emoji={c.emoji} size={96} harvest style={{width:"100%",height:"100%",fontSize:64}}/></div>
             <div style={{fontSize:13,fontWeight:700,textAlign:"center",letterSpacing:"-0.01em"}}>{c.name}</div>
             <div style={{display:"flex",justifyContent:"center"}}>
-              <Pill sm c={c.color} bg={c.color+"22"}>{c.cat}</Pill>
+              <Pill sm c={C.t2} bg={C.soft}>{c.cat}</Pill>
             </div>
             <div style={{fontSize:11,color:C.t2,textAlign:"center",lineHeight:1.4}}>
-              ☀ {c.sun} · {c.days}d
+              <Sun size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:3}}/>{c.sun} sun · {c.days} days
             </div>
           </div>
         ))}</div>
         {fil.length===0 && <Card style={{textAlign:"center",padding:"40px 24px",marginTop:12}}><div style={SX.s15Bold}>No crops match "{s.trim()}"</div><div style={{color:C.t2,marginTop:4,fontSize:12}}>Try a different name or browse the full list</div></Card>}
         {sel&&<Overlay ariaLabel={sel.name} title={<span style={{display:"inline-flex",alignItems:"center",gap:8}}><FarmIcon name={sel.name} emoji={sel.emoji} size={32} harvest/>{sel.name}</span>} onClose={()=>setSel(null)} wide>
-          {sel.steps?.length>0&&<div style={SX.mb12}><div style={{fontSize:12,fontWeight:700,color:C.green,marginBottom:8}}>How to grow it</div>{sel.steps.map((s,i)=><Card key={i} style={{marginBottom:4,padding:10}}><div style={{display:"flex",justifyContent:"space-between"}}><strong style={SX.s13}>{i+1}. {s.l}</strong><span style={{fontSize:10,color:C.t2,fontFamily:F.mono}}>{s.d<0?`${-s.d} days before`:s.d===0?"Start":`Day ${s.d}`}</span></div><div style={SX.t2_12mt2}>{s.t}</div>{guideStepNote(sel.steps, i)&&<div style={{...SX.t2_12mt2,fontStyle:"italic"}}>{guideStepNote(sel.steps, i)}</div>}</Card>)}</div>}
-          <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}><Pill c="#fff" bg={sel.color}>{sel.cat}</Pill><Pill>☀ {sel.sun}</Pill><Pill>💧 {sel.waterFreq}</Pill>{sel?.pH ? <Pill>pH {sel.pH}</Pill> : null}</div>
-          <div style={{marginBottom:16}}><div style={{fontSize:11,fontFamily:F.mono,color:C.t2,marginBottom:4}}>CALENDAR</div><div style={{display:"flex",gap:2}}>{mn.map((m,mi)=>{const iS=parseSowMonths(sel.sowIn).includes(mi);const iH=parseHarvestMonths(sel.harvest).includes(mi);return <div key={m} style={{flex:1,textAlign:"center"}}><div style={{fontSize:8,color:C.t2,fontFamily:F.mono}}>{m}</div><div style={{height:14,borderRadius:3,background:iS&&iH?`linear-gradient(135deg,${C.green} 50%,${C.orange} 50%)`:iS?C.green:iH?C.orange:C.bdr,opacity:(iS||iH)?1:.25}}/></div>})}</div><div style={{display:"flex",gap:12,marginTop:4}}><span style={{fontSize:10,color:C.green}}>■ Sow</span><span style={{fontSize:10,color:C.orange}}>■ Harvest</span></div></div>
+          {sel.steps?.length>0&&<div style={SX.mb12}><div style={{fontSize:12,fontWeight:700,color:C.green,marginBottom:8}}>How to grow it</div>{sel.steps.map((s,i)=><div key={i} style={{padding:"10px 0",borderTop:i?`1px solid ${C.bdr}`:"none"}}><div style={{display:"flex",justifyContent:"space-between",gap:12}}><strong style={SX.s13}>{i+1}. {s.l}</strong><span style={{fontSize:11,color:C.t2,fontFamily:F.mono,whiteSpace:"nowrap"}}>{s.d<0?`${-s.d} days before`:s.d===0?"Start":`Day ${s.d}`}</span></div><div style={SX.t2_12mt2}>{s.t}</div>{guideStepNote(sel.steps, i)&&<div style={{...SX.t2_12mt2,fontStyle:"italic"}}>{guideStepNote(sel.steps, i)}</div>}</div>)}</div>}
+          <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}><Pill c={C.t2} bg={C.soft}>{sel.cat}</Pill><Pill><Sun size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:4}}/>{sel.sun} sun</Pill><Pill><Droplet size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:4}}/>{sel.waterFreq}</Pill>{sel?.pH ? <Pill>pH {sel.pH}</Pill> : null}</div>
+          <div style={{marginBottom:16}}><div style={{fontSize:11,fontFamily:F.mono,color:C.t2,marginBottom:4}}>CALENDAR</div><div style={{display:"flex",gap:2}}>{mn.map((m,mi)=>{const iS=parseSowMonths(sel.sowIn).includes(mi);const iH=parseHarvestMonths(sel.harvest).includes(mi);return <div key={m} style={{flex:1,textAlign:"center"}}><div style={{fontSize:10,color:C.t2,fontFamily:F.mono}}>{m}</div><div style={{height:14,borderRadius:3,background:iS&&iH?`linear-gradient(135deg,${C.green} 50%,${C.orange} 50%)`:iS?C.green:iH?C.orange:C.bdr,opacity:(iS||iH)?1:.25}}/></div>})}</div><div style={{display:"flex",gap:12,marginTop:4}}><span style={{fontSize:10,color:C.green}}>■ Sow</span><span style={{fontSize:10,color:C.orange}}>■ Harvest</span></div></div>
           {sel.regionNote && <Card style={{marginBottom:12,background:C.tGreenBand,border:`1.5px solid ${C.tGreenBandBd}`}}><div style={SX.lblGreen}>{curRegion ? curRegion.emoji + " " : "🌍 "}Regional note — {curRegion ? curRegion.name : "your region"}</div><div style={{fontSize:12,marginTop:4,lineHeight:1.5,color:C.text}}>{sel.regionNote}</div></Card>}
           {COMP[sel.name]&&<Card style={{marginBottom:12,background:C.tGreen}}><div style={SX.lblGreen}>Companions</div><div style={{fontSize:12,marginTop:4}}>✓ {COMP[sel.name].good.join(", ")||"—"}{COMP[sel.name].bad.length>0?<span style={{color:C.red}}> · ✕ {COMP[sel.name].bad.join(", ")}</span>:""}</div></Card>}
           <Card style={{marginBottom:12,background:C.tBlue}}><div style={{fontSize:12,fontWeight:700,color:C.blue}}>Growing notes</div>{sel.waterFreq&&<div style={SX.s13mt4}><strong>Water:</strong> {sel.waterFreq.charAt(0).toLowerCase()+sel.waterFreq.slice(1)}.</div>}{sel.waterNote&&<div style={SX.s13mt4}>{sel.waterNote}</div>}</Card>
@@ -161,7 +162,7 @@ function Preserving({embedded}) {
       </>}
 
       {/* Category filter */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
+      <div className="lr-filters" role="group" aria-label="Filter by category" style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
         {cats.map(c => {
           const cc = CAT_COLOR[c] || { bg: C.gp, c: C.green };
           return (
@@ -179,12 +180,10 @@ function Preserving({embedded}) {
       {/* Method cards grid */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12, marginBottom: 24 }}>
         {filtered.map(([key, r]) => {
-          const cc = CAT_COLOR[r.cat] || { bg: "#f5f5f5", c: C.t2, accent: C.t3 };
-          const dc = DIFF_COLOR[r.difficulty] || C.t2;
           return (
             <div key={key} {...press(() => setSel(r))} style={{
               background: C.card, borderRadius: C.r, boxShadow: C.sh, cursor: "pointer",
-              borderLeft: `5px solid ${cc.accent}`, overflow: "hidden", transition: "box-shadow .15s",
+              overflow: "hidden", transition: "box-shadow .15s",
               padding: "16px 16px 14px"
             }}>
               {/* Header */}
@@ -193,16 +192,16 @@ function Preserving({embedded}) {
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{r.name}</div>
                   <div style={{ display: "flex", gap: 6, marginTop: 5, flexWrap: "wrap", alignItems: "center" }}>
-                    <Pill sm c={cc.accent} bg={cc.accent + "22"}>{r.cat}</Pill>
-                    <Pill sm bg={dc + "22"} c={dc}>{r.difficulty}</Pill>
-                    {r.time && <Pill sm bg={C.soft} c={C.t2}>⏱ {r.time}</Pill>}
+                    <Pill sm c={C.t2} bg={C.soft}>{r.cat}</Pill>
+                    <Pill sm bg={C.soft} c={C.t2}>{r.difficulty}</Pill>
+                    {r.time && <Pill sm bg={C.soft} c={C.t2}><Clock size={10} strokeWidth={2.2} aria-hidden="true" style={{verticalAlign:"-1px",marginRight:3}}/>{r.time}</Pill>}
                   </div>
                 </div>
               </div>
               {/* Shelf life + teaser */}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: C.t2 }}>📦 {r.shelf}</span>
-                <span style={{ fontSize: 11, color: cc.accent, fontWeight: 600 }}>{r.parent ? "Open recipe →" : "Read manual →"}</span>
+                <span style={{ fontSize: 11, color: C.t2 }}><Package size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:4}}/>{r.shelf}</span>
+                <span style={{ fontSize: 11, color: C.green, fontWeight: 600 }}>{r.parent ? "Open recipe →" : "Read manual →"}</span>
               </div>
               <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>{r.overview.slice(0, 110)}…</div>
             </div>
@@ -434,7 +433,7 @@ function Projects({embedded}) {
       </>}
 
       {/* Category filter */}
-      <div style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
+      <div className="lr-filters" role="group" aria-label="Filter by category" style={{ display: "flex", gap: 6, marginBottom: 20, flexWrap: "wrap" }}>
         <button onClick={() => setCatFilter("all")} style={{ padding: "6px 14px", borderRadius: 20, border: "none", cursor: "pointer", background: catFilter === "all" ? C.green : C.card, color: catFilter === "all" ? "#fff" : C.t2, fontSize: 12, fontWeight: 600, boxShadow: catFilter === "all" ? "none" : C.sh }}>All</button>
         {cats.map(c => {
           const cc = CAT_COLOR[c] || { accent: C.green };
@@ -445,23 +444,21 @@ function Projects({embedded}) {
       {/* Project cards grid */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12, marginBottom: 24 }}>
         {filtered.map(([key, r]) => {
-          const cc = CAT_COLOR[r.cat] || { bg: "#f5f5f5", c: C.t2, accent: C.t3 };
-          const dc = DIFF_COLOR[r.difficulty] || C.t2;
           return (
-            <div key={key} {...press(() => setSelKey(key))} style={{ background: C.card, borderRadius: C.r, boxShadow: C.sh, cursor: "pointer", borderLeft: `5px solid ${cc.accent}`, padding: "16px 16px 14px" }}>
+            <div key={key} {...press(() => setSelKey(key))} style={{ background: C.card, borderRadius: C.r, boxShadow: C.sh, cursor: "pointer", padding: "16px 16px 14px" }}>
               <div style={{ display: "flex", alignItems: "flex-start", gap: 12, marginBottom: 10 }}>
                 <span style={{ fontSize: 28, flexShrink: 0 }}>{r.icon}</span>
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.3 }}>{r.name}</div>
                   <div style={{ display: "flex", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
-                    <Pill sm c={cc.accent} bg={cc.accent + "22"}>{r.cat}</Pill>
-                    <Pill sm bg={dc + "22"} c={dc}>{r.difficulty}</Pill>
+                    <Pill sm c={C.t2} bg={C.soft}>{r.cat}</Pill>
+                    <Pill sm bg={C.soft} c={C.t2}>{r.difficulty}</Pill>
                   </div>
                 </div>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ fontSize: 11, color: C.t2 }}>⏱ {r.time} · 💰 {r.cost}</span>
-                <span style={{ fontSize: 11, color: cc.accent, fontWeight: 600 }}>Read guide →</span>
+                <span style={{ fontSize: 11, color: C.t2 }}><Clock size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:4}}/>{r.time} · <Coins size={12} strokeWidth={2} aria-hidden="true" style={{verticalAlign:"-2px",marginRight:4}}/>{r.cost}</span>
+                <span style={{ fontSize: 11, color: C.green, fontWeight: 600 }}>Read guide →</span>
               </div>
               <div style={{ fontSize: 12, color: C.t2, lineHeight: 1.5 }}>{r.overview.slice(0, 120)}…</div>
             </div>
