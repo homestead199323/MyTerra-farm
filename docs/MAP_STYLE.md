@@ -81,6 +81,13 @@ Buildings, ground and props keep the toy SHAPES below; their surfaces follow §1
 - **Yard / parking** (zone type `yard`): a pale gravel slab `#d9d2c3` with a `#c9c2b3` rim and white bay lines every 2.6 m along the long side when it is 5 m or longer. No props, no tasks.
 - **Raised beds:** white cloche hoops with a pale cover while every row is still at seedling stage or younger. **Orchard:** at harvest, a ladder against the first ripe tree and a crate of its fruit.
 
+## 6c. Sculpted props (2026-12-10, `props-sculpted.js`)
+- **Five placeable props are modelled in Sculta** (github.com/wrong-nebula/sculta, GPL-3.0, used only as a build tool): water tank (IBC tote in a zinc cage, green tap wheel), water trough (oval zinc stock tank, farm only), potting bench (slatted top, shelves, terracotta pots, seed tray), cold frame (wooden box, green two-pane glass lid propped open), picnic table. None on a balcony.
+- **Dervis's rule:** Sculta is for small hard props only. Plants, animals, beds and buildings stay hand-built; tested 2026-12-10, Sculta's tomato was far below `crops-real.js` and its coop below `coopZone`.
+- Sources are `scripts/props/<kind>.sculta`; `node scripts/build-props.mjs` (add `--png <dir>` for renders) runs only Sculta's sandboxed WebAssembly core, pinned by SHA-256, and writes `props-sculpted.data.js`. Every `mat()` name must be in `sculpt-mats.js`, which maps it to the map material of the same name (same colour, options and shader surface), so the props take the wood grain, zinc and night light of the hand-built props and merge into their draw calls.
+- Plants on the bench and in the cold frame are the map's own crops (`addPlant`): basil and lettuce on the bench, six lettuce seedlings in the frame.
+- Budget: at most 4,000 triangles a prop (9,274 for all five). The geometry is its own chunk (230 kB, 90 kB gzipped), fetched the first time a map has one of these props; the world rebuilds when it arrives.
+
 ## 7. UI over the map (`.g3-*` in `quiet.css`)
 - Floating panels (growth preview, crop card) never run under the control column; zone labels are clamped inside the view and drop out when their area's centre leaves it.
 - The same white cards as the rest of the app: `var(--color-card)`, hairline `var(--color-border)`, `var(--shadow)`-style soft shadow, brand green for selected / pressed, orange job badges. Dark mode follows the tokens. Never dark translucent pills.

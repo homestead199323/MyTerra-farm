@@ -12,6 +12,7 @@ import './designer-fit.test.js';
 import './growth-preview.test.js';
 import './crop-detail.test.js';
 import './crops-real.test.js';
+import './props-sculpted.test.js';
 import './animals-real.test.js';
 import './surfaces.test.js';
 import './toy.test.js';

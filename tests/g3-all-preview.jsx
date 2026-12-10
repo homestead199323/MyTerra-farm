@@ -4,7 +4,7 @@ import GroveScene from "../src/features/grove/GroveScene";
 import { fixture } from "./fixture";
 import "../src/index.css";
 import "../src/features/quiet/quiet.css";
-// Exercises every zone type, oval shapes, drawn fences/gates, ornaments and a clay roof in the 3D engine.
+// Exercises every zone type, oval shapes, drawn fences/gates, ornaments (the sculpted props too) and a clay roof in the 3D engine.
 const zone = (id, type, name, xM, yM, wM, hM, extra = {}) => ({ id, type, name, xM, yM, wM, hM, rowCount: 5, ...extra });
 const zones = [
   zone("home", "house", "Clay-roof house", 2, 2, 8, 6, { color: "clay" }),
@@ -27,7 +27,7 @@ const plot = (crop, z, start, rowCount, count) => ({ id: z + "-" + start, zone: 
 const data = { ...fixture, farmW: 46, farmH: 26, profile: { ...fixture.profile, environment: "farm" }, zones,
   garden: { plots: [{ ...plot("Olive", "orchard", 1, 3, 12), observedStage: 5 }, plot("Carrot", "veg", 1, 4, 60), plot("Rosemary", "herbs", 1, 2, 20), plot("Tomato", "gh", 1, 3, 30), plot("Lettuce", "raised", 1, 3, 30)] },
   livestock: { animals: [{ id: "goats", type: "Goat", zone: "field", count: 4 }, { id: "hens", type: "Chicken", zone: "coop", count: 4 }] },
-  ornaments: [{ id: "t1", type: "tree", xM: 28, yM: 20 }, { id: "sh", type: "shed", xM: 31, yM: 20 }, { id: "rk", type: "rock", xM: 34, yM: 21 }, { id: "bn", type: "bench", xM: 36, yM: 21 }, { id: "wp", type: "woodpile", xM: 38, yM: 21 }, { id: "hb", type: "haybale", xM: 40, yM: 20 }],
+  ornaments: [{ id: "pt", type: "picnictable", xM: 11, yM: 22.4 }, { id: "cf", type: "coldframe", xM: 14.2, yM: 22 }, { id: "pb", type: "pottingbench", xM: 14.2, yM: 24.2 }, { id: "wt", type: "watertank", xM: 8.6, yM: 23.6 }, { id: "tr", type: "trough", xM: 11, yM: 24.8 }, { id: "t1", type: "tree", xM: 28, yM: 20 }, { id: "sh", type: "shed", xM: 31, yM: 20 }, { id: "rk", type: "rock", xM: 34, yM: 21 }, { id: "bn", type: "bench", xM: 36, yM: 21 }, { id: "wp", type: "woodpile", xM: 38, yM: 21 }, { id: "hb", type: "haybale", xM: 40, yM: 20 }],
   mapLines: [{ id: "f1", kind: "fence", points: [{ xM: 30, yM: 16 }, { xM: 44, yM: 16 }, { xM: 44, yM: 24 }] }, { id: "g1", kind: "gate", points: [{ xM: 44, yM: 24 }, { xM: 44, yM: 25.5 }] }, { id: "p1", kind: "path", points: [{ xM: 30, yM: 17 }, { xM: 43, yM: 23 }] }] };
 // sky overrides for screenshots: ?hour=23&wx=rain&wind=40, or ?fixed=1 for the original fixed afternoon
 const q = new URLSearchParams(location.search);

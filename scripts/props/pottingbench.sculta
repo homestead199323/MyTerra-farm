@@ -1,0 +1,16 @@
+# Potting bench: a slatted worktop with a lower shelf and a back shelf, terracotta pots, a seed tray and a trowel.
+# Plants in the two filled pots are added by the map (props-sculpted.js), not modelled here.
+# Z-up, metres, origin on the ground at the centre, front toward -y. Materials: src/features/grove/sculpt-mats.js
+_leg = box(0.07, 0.07, 0.86) | bevel(all, 0.018, segs=2)
+_post = box(0.07, 0.07, 1.46) | bevel(all, 0.018, segs=2)
+frame = _leg | move(-0.55, -0.22, 0.43) | add(_leg, at=(0.55, -0.22, 0.43)) | add(_post, at=[(-0.55, 0.22, 0.73), (0.55, 0.22, 0.73)]) | add(box(1.14, 0.05, 0.07) | bevel(all, 0.015, segs=2), at=[(0, -0.22, 0.79), (0, 0.22, 0.79), (0, 0.22, 1.42)]) | mat("woodDark", color=(0.49, 0.35, 0.24), roughness=0.85)
+_slat = box(1.24, 0.1, 0.035) | bevel(all, 0.012, segs=2)
+top = _slat | move(0, -0.21, 0.845) | add(_slat, at=[(0, -0.07, 0.845), (0, 0.07, 0.845), (0, 0.21, 0.845)]) | add(box(1.24, 0.16, 0.03) | bevel(all, 0.01, segs=2), at=(0, 0.17, 1.2)) | mat("woodMid", color=(0.71, 0.56, 0.39), roughness=0.85)
+shelf = box(1.14, 0.12, 0.03) | bevel(all, 0.01, segs=2) | move(0, -0.13, 0.22) | add(box(1.14, 0.12, 0.03) | bevel(all, 0.01, segs=2), at=(0, 0.06, 0.22)) | add(box(1.1, 0.025, 0.12) | bevel(all, 0.008, segs=2), at=(0, 0.245, 1.0)) | mat("woodPale", color=(0.89, 0.81, 0.68), roughness=0.85)
+_pot = cone(0.085, 0.115, 0.15, segs=12) | align_z0(0) | add(torus(0.115, 0.014, segs=10) | move(0, 0, 0.15))
+_pot2 = cone(0.06, 0.08, 0.11, segs=12) | align_z0(0) | add(torus(0.08, 0.011, segs=10) | move(0, 0, 0.11))
+pots = _pot | move(-0.36, -0.06, 0.862) | add(_pot, at=(0.0, 0.0, 0.862)) | add(_pot2, at=[(-0.32, 0.17, 1.215), (-0.12, 0.17, 1.215), (0.36, 0.17, 1.215)]) | add(_pot2, at=[(0.3, -0.12, 0.237), (0.3, -0.12, 0.347)]) | add(_pot | scale(1.25, 1.25, 1.25), at=(-0.25, -0.1, 0.237)) | mat("pot", color=(0.81, 0.53, 0.38), roughness=0.85)
+soil = cyl(0.1, 0.01, segs=12) | move(-0.36, -0.06, 1.0) | add(cyl(0.1, 0.01, segs=12), at=(0, 0, 1.0)) | add(box(0.3, 0.2, 0.02), at=(0.36, -0.07, 0.915)) | mat("soil", color=(0.37, 0.25, 0.16), roughness=1)
+tray = box(0.34, 0.24, 0.06) | bevel(all, 0.012, segs=2) | cut(box(0.31, 0.21, 0.06), at=(0, 0, 0.03)) | move(0.36, -0.07, 0.892) | mat("dark", color=(0.23, 0.25, 0.27), roughness=0.8)
+trowel = box(0.07, 0.13, 0.008) | bevel(sharp, 0.02) | rot(0, 0, 20) | move(0.08, -0.2, 0.868) | mat("metal", color=(0.62, 0.66, 0.68), metallic=0.3, roughness=0.5)
+handle = cyl(0.014, 0.11, segs=10, axis=y) | bevel(outer_rim, 0.006, segs=1) | rot(0, 0, 20) | move(0.11, -0.3, 0.875) | mat("green", color=(0.07, 0.5, 0.28), roughness=0.6)

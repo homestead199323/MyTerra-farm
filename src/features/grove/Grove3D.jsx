@@ -42,6 +42,7 @@ import { DECO_TREES } from "./trees-real";
 import { crownGeo, hedgeGeo } from "./crowns";
 import { skyState, FIXED_SKY, vaneAngle, cloudCount, precipCount } from "./sky";
 import { WX, buildClouds, buildPrecip, RAIN_SPAN } from "./weather-fx";
+import { isSculpted, sculpted, sculptedReady, loadSculpted } from "./props-sculpted";
 import { ORNAMENTS, wheelbarrow, barrel, crates, birdbath, mailbox, scarecrow, tractor, ladder, fruitCrate, rake, lilyPads, reeds, jetty, silo, cloche, hoseReel, hayScatter } from "./props3d";
 
 const CAM = { az: -22, el: 54, fov: 28 };
@@ -1478,6 +1479,7 @@ function buildWorld(ctx) {
     if (balcony && o.type === "hangpot") { balconyHangingPot(world, ctx, o.xM, o.yM, seed, M); return; }
     if (o.type === "tree") { tree(world, o.xM, o.yM, .95, seed, M); return; }
     if (o.type === "shed") { const g = new THREE.Group(); g.position.set(o.xM - .7, 0, o.yM - .55); building(g, 1.4, 1.1, "storage", M, { off: [o.xM - .7, o.yM - .55] }); world.add(g); return; }
+    if (isSculpted(o.type)) { sculpted(world, o.type, o.xM, o.yM, { addPlant }); return; } // drawn once its geometry chunk has loaded (sculptTick)
     const fn = ORNAMENTS[o.type] || ORNAMENTS.bench;
     fn(world, o.xM, o.yM, { seed, addPlant });
   });
@@ -1961,6 +1963,15 @@ export default function Grove3D(props) {
   // While a page covers the map (paused) the world is not rebuilt: edits made there are drawn once, on the way back.
   const [builtKey, setBuiltKey] = useState(sceneKey);
   useEffect(() => { if (!paused) setBuiltKey(sceneKey); }, [paused, sceneKey]);
+  // sculpted props (props-sculpted.js) are a separate chunk: fetched the first time the map has one, then the world rebuilds
+  const [sculptTick, setSculptTick] = useState(0);
+  const wantsSculpt = (data.ornaments || []).some((o) => isSculpted(o.type));
+  useEffect(() => {
+    if (!wantsSculpt || sculptedReady()) return;
+    let live = true;
+    loadSculpted().then(() => { if (live) setSculptTick((n) => n + 1); }, () => {}); // offline: the props stay undrawn until the next visit
+    return () => { live = false; };
+  }, [wantsSculpt]);
   useEffect(() => { const st = state.current; if (!st) return; st.paused = paused; st.setAnim?.(); if (!paused) st.requestRender?.(); }, [paused]);
   // growth stages per zone (for the dots under the names) and a farm-wide summary for the time panel
   const stageInfo = useMemo(() => {
@@ -2428,7 +2439,7 @@ export default function Grove3D(props) {
     st.setAnim();
     const t = setTimeout(() => { st.renderer.shadowMap.needsUpdate = true; st.requestRender(); }, GROWTH_DURATION_MS + GROWTH_STAGGER_MS + 100);
     return () => clearTimeout(t);
-  }, [builtKey, motionReduced]);
+  }, [builtKey, motionReduced, sculptTick]);
   useEffect(() => { state.current?.select(selectedId || focusId); }, [selectedId, focusId]);
   // Morning walk guide: the camera glides to the stop you are on, slowly enough to follow where the next one is.
   const guided = useRef(false);

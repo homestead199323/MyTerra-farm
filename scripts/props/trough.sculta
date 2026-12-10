@@ -1,0 +1,7 @@
+# Water trough: an oval galvanised stock tank with a rolled rim and two pressed ribs, filled with water.
+# Z-up, metres, origin on the ground at the centre, front toward -y. Materials: src/features/grove/sculpt-mats.js
+_oval = [(0.45 * cos((i + 0.5) * pi / 12) / abs(cos((i + 0.5) * pi / 12)) + 0.3 * cos((i + 0.5) * pi / 12), 0.3 * sin((i + 0.5) * pi / 12)) for i in range(24)]
+_inner = [(0.45 * cos((i + 0.5) * pi / 12) / abs(cos((i + 0.5) * pi / 12)) + 0.275 * cos((i + 0.5) * pi / 12), 0.275 * sin((i + 0.5) * pi / 12)) for i in range(24)]
+_loop = [(0.45 * cos((i + 0.5) * pi / 12) / abs(cos((i + 0.5) * pi / 12)) + 0.3 * cos((i + 0.5) * pi / 12), 0.3 * sin((i + 0.5) * pi / 12), 0) for i in range(25)]
+tank = extrude2d(_oval, 0, 0.5) | cut(extrude2d(_inner, 0.035, 0.6)) | add(tube(_loop, r=0.022, segs=8) | move(0, 0, 0.5)) | add(tube(_loop, r=0.012, segs=6) | scale(1.015, 1.03, 1) | move(0, 0, 0.17)) | add(tube(_loop, r=0.012, segs=6) | scale(1.015, 1.03, 1) | move(0, 0, 0.33)) | add(cyl(0.025, 0.06, segs=10, axis=y) | bevel(outer_rim, 0.006, segs=1), at=(0.62, -0.2, 0.07)) | mat("zinc", color=(0.78, 0.8, 0.82), metallic=0.15, roughness=0.6)
+water = extrude2d(_inner, 0.4, 0.42) | mat("water", color=(0.49, 0.75, 0.84), roughness=0.14)

@@ -1,0 +1,8 @@
+# Picnic table: a plank top and two benches on splayed A-frame legs with cross braces.
+# Z-up, metres, origin on the ground at the centre, front toward -y. Materials: src/features/grove/sculpt-mats.js
+_plank = box(1.8, 0.135, 0.045) | bevel(all, 0.014, segs=1)
+top = _plank | move(0, -0.29, 0.75) | add(_plank, at=[(0, -0.145, 0.75), (0, 0, 0.75), (0, 0.145, 0.75), (0, 0.29, 0.75)]) | mat("wood", color=(0.81, 0.68, 0.51), roughness=0.85)
+benches = _plank | move(0, -0.6, 0.45) | add(_plank, at=[(0, -0.74, 0.45), (0, 0.6, 0.45), (0, 0.74, 0.45)]) | mat("woodPale", color=(0.89, 0.81, 0.68), roughness=0.85)
+_leg = box(0.09, 0.05, 0.86) | bevel(all, 0.015, segs=1)
+_ends = _leg | rot(24, 0, 0) | move(0, -0.2, 0.39) | add(_leg | rot(-24, 0, 0) | move(0, 0.2, 0.39)) | add(box(0.09, 1.56, 0.06) | bevel(all, 0.015, segs=1), at=(0, 0, 0.395)) | add(box(0.09, 0.62, 0.06) | bevel(all, 0.015, segs=1), at=(0, 0, 0.7))
+legs = _ends | move(-0.68, 0, 0) | add(_ends | move(0.68, 0, 0)) | add(box(1.3, 0.06, 0.06) | bevel(all, 0.015, segs=1), at=(0, 0, 0.36)) | mat("woodMid", color=(0.71, 0.56, 0.39), roughness=0.85)

@@ -13,6 +13,12 @@ export const ORNAMENT_TYPES = [
   { id: "planter",     label: "Planter box",    icon: "🧺", envs: ["balcony"] },
   { id: "hangpot",     label: "Hanging plant",  icon: "🌸", envs: ["balcony"] },
   { id: "wateringcan", label: "Watering can",   icon: "🚿", envs: ["balcony", "backyard"] },
+  /* 2026-12-10: small hard props modelled in Sculta (grove/props-sculpted.js) */
+  { id: "watertank",   label: "Water tank",     icon: "🛢️", envs: ["farm", "backyard"] },
+  { id: "trough",      label: "Water trough",   icon: "🪣", envs: ["farm"] },
+  { id: "pottingbench", label: "Potting bench", icon: "🧰", envs: ["farm", "backyard"] },
+  { id: "coldframe",   label: "Cold frame",     icon: "🌱", envs: ["farm", "backyard"] },
+  { id: "picnictable", label: "Picnic table",   icon: "🍽️", envs: ["farm", "backyard"] },
 ];
 /* Palette shown in the Farm Designer decor tray for a given environment.
    Brief §7: no farm elements on balcony maps. Placed ornaments of any type
