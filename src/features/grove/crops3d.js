@@ -83,6 +83,10 @@ export function buildCrops(g, items, TIME, focusBounds) {
   const box = focusBounds ? new THREE.Box3() : null;
   byKey.forEach((list) => {
     const geo = list[0].tree ? treeModel(list[0].name, list[0].stage, list[0].tier || 0) : cropGeometry(list[0].name, list[0].stage, list[0].tier || 0), im = new THREE.InstancedMesh(geo, geo.groups.length ? [mat, thin] : mat, list.length); // true-to-life models: solid parts + leaf blades
+    if (phone) { // the lightest model stands in while the whole farm is on screen (far-detail.js)
+      const far = list[0].tree ? treeModel(list[0].name, list[0].stage, 4) : cropGeometry(list[0].name, list[0].stage, 4);
+      if (far.index.count < geo.index.count && far.groups.length === geo.groups.length) im.userData.far = far;
+    }
     if (focusBounds && !geo.boundingBox) geo.computeBoundingBox();
     list.forEach((it, i) => {
       P.set(it.x, it.y, it.z); E.set(0, it.ry || 0, 0); Q.setFromEuler(E); S.setScalar(it.s); M4.compose(P, Q, S); im.setMatrixAt(i, M4);
