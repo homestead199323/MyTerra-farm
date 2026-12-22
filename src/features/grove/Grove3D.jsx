@@ -2105,7 +2105,7 @@ export default function Grove3D(props) {
       if (st.M) st.M.glow.emissiveIntensity = .45 + .3 * Math.sin(TIME.value * 2.2);
       setEnvironment(envTex, st.sky.envIntensity); // glossy materials reflect this map's own environment (a no-op unless it changed)
       const plain = isFar(pxPerMetre(S.H, CAM.fov, controls.dist), st.plain); // zoomed out on a phone farm: small repeated shapes go plain
-      if (plain !== st.plain) { st.plain = plain; showFar(st.farMeshes, plain); }
+      if (plain !== st.plain) { st.plain = plain; showFar(st.farMeshes, plain); if (!plain && st.farMeshes.length) renderer.shadowMap.needsUpdate = true; } // the shadows are drawn once: redraw them from the originals
       renderer.render(scene, camera);
       st.calls = renderer.info.render.calls;
       // zone names hang just above the front edge of the thing they name (the footprint edge nearest the
