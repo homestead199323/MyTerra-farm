@@ -80,7 +80,7 @@ transformed.y += g3Wave(position.xz).z;`);
    with distance so far surfaces never shimmer. Helpers: `g3face()` the face's world normal, `g3uv(n)` metres
    along / up a wall or across a floor, `g3member()` metres along / across the longer side of the face being drawn
    (from the primitive's own uv), so wood grain runs along every post, rail and board whichever way it lies.
-   Kinds: meadow, lawn, soil, gravel (ground); roof (clay tile courses), slate; wood (members), planks (boarded
+   Kinds: meadow, lawn, soil, gravel (ground); bark (branches), rock (boulders and laid stones, moss on top); roof (clay tile courses), slate; wood (members), planks (boarded
    walls, doors, decks); plaster, stone (coursed blocks, flagstones on floors), concrete, clay (pots), metal, zinc (corrugated where it is a roof sheet), hay;
    hedge (clipped foliage, shrubs); tile is unchanged. Chains with sway / night patches. */
 const G3NOISE = `varying vec3 vG3W; varying vec2 vG3U; float g3H = 0.; float g3K = 0.;
@@ -144,6 +144,7 @@ const TEX = {
   if (fine > .02) { vec3 gN = g3face(); vec2 q = g3uv(gN), s = abs(gN.y) > .6 ? vec2(.46, .46) : vec2(.4, .19); float row = floor(q.y / s.y), gr = g3n(q * 11.);
     vec2 b = vec2(q.x / s.x + g3h(vec2(row, 3.)), q.y / s.y), id = floor(b), f = fract(b); float mortar = 1. - smoothstep(.004, .022, min(min(f.x, 1. - f.x) * s.x, min(f.y, 1. - f.y) * s.y));
     vec3 d = base * (.86 + g3h(id) * .24) * (.93 + gr * .14); d = mix(d, d * vec3(1.06, 1., .9), g3h(id + 5.) * .6);
+    d = mix(d, vec3(.24, .3, .12) * (.7 + gr * .6), smoothstep(.55, .78, g3n(vec2(vG3W.x + vG3W.z, vG3W.y * 2.) * 2.3)) * (1. - smoothstep(.0, .55, vG3W.y)) * (1. - step(.6, abs(gN.y))) * .6);
     c = mix(c, mix(d, base * .68, mortar), fine); g3H = (1. - mortar) * .014 + gr * .004; g3K = fine; }
   diffuseColor.rgb = c; }`,
   concrete: `{ float fine = g3fine(16., 45.); vec3 c = diffuseColor.rgb;
@@ -161,6 +162,15 @@ const TEX = {
   hay: `{ float fine = g3fine(14., 40.); vec3 p = vG3W, c = diffuseColor.rgb;
   if (fine > .02) { float st = max(g3n(vec2(p.x * 70. + p.y * 30., p.z * 6.)), g3n(vec2(p.z * 64. - p.y * 26., p.x * 7.))); c *= mix(1., .8 + st * .36, fine); g3H = st * .01; g3K = fine; }
   diffuseColor.rgb = mix(c, c * vec3(.8, .74, .6), smoothstep(.6, .8, g3n(p.xz * 3.)) * .4); }`,
+  bark: `{ float fine = g3fine(14., 40.); vec3 c = diffuseColor.rgb * (.82 + g3n(vG3W.xz * 1.7 + vG3W.y * 1.1) * .3);
+  if (fine > .02) { vec4 m = g3member(); float r = g3n(vec2(m.y * 26. + g3n(vec2(m.x * 3.5, m.y * 6.)) * 4., m.x * 4.)), ridge = smoothstep(.3, .7, r);
+    c *= mix(1., mix(.52, 1.2, ridge), fine); c = mix(c, vec3(.2, .26, .1) * (.6 + r * .7), smoothstep(.5, .75, g3n(vG3W.xz * 4. + vG3W.y * 2.2)) * (1. - smoothstep(.1, 1.5, vG3W.y)) * .6 * fine); g3H = ridge * .014; g3K = fine; }
+  diffuseColor.rgb = c; }`,
+  rock: `{ float fine = g3fine(20., 55.); vec3 p = vG3W; float lo = g3n(p.xz * 1.4 + p.y * 1.3); vec3 c = diffuseColor.rgb * (.82 + lo * .3);
+  if (fine > .02) { vec3 gN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); vec2 q = g3uv(gN); float gr = g3n(q * 11.), crack = 1. - smoothstep(.0, .05, abs(g3n(q * 2.4 + 7.) - .5));
+    c *= 1. + (gr - .5) * .26 * fine; c = mix(c, c * .62, crack * .55 * fine);
+    float moss = smoothstep(.35, .85, gN.y) * smoothstep(.46, .68, g3n(p.xz * 2.1 + 3.) * .8 + gr * .2); c = mix(c, vec3(.2, .27, .09) * (.65 + gr * .7), moss * .8 * fine); g3H = gr * .012 - crack * .01 + moss * .012; g3K = fine; }
+  diffuseColor.rgb = c; }`,
   hedge: `{ vec3 p = vG3W; float fine = g3fine(16., 45.); float n = g3n(p.xz * 2.2 + p.y * 3.7) * .55 + g3n(p.xy * 3.5 + p.z * 2.) * .45; vec3 c = diffuseColor.rgb * (.78 + n * .44) * (vG3U.x > 1.5 ? vG3U.x - 2. : 1.); /* crowns.js bakes its shade into uv.x as 2 + shade */
   if (fine > .02) { vec2 q = g3uv(g3face()) * 15. + p.zx * 4., i = floor(q), f = fract(q); float s = g3h(i), leafy = 1. - smoothstep(.18, .5, length(f - .5 - (vec2(s, g3h(i + 7.)) - .5) * .5));
     c = mix(c, mix(c * .55, c * (.92 + s * .34) * mix(vec3(1.), vec3(1.14, 1.06, .78), g3h(i + 3.)), leafy), fine); g3H = leafy * .02; g3K = fine; }

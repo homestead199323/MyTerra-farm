@@ -36,11 +36,15 @@ import { createBrain } from "./herd-brain";
 import { buildSwallows, buildButterflies, swallowCount, butterflyCount } from "./fauna-fx";
 import { GROUND_TONES, pathTones } from "./palette";
 import { TREE_RE } from "./crop-families";
-import { PAL, STAGE_COLOR, NIGHT, WIND, DETAIL, setDetail, detailFor, setEnvironment, fillLight, bakeSource, mergeBaked, nightGlow, nightTint, texture, ripple, flat, layered, rbox, box, ball, tube, ring, disc, plane, pill, bar, instances, rboxGeo, sphereGeo, capsuleGeo, cylGeo, discGeo, HPI, clamp, clamp01, smoothstep } from "./toy";
+import { PAL, STAGE_COLOR, NIGHT, WIND, DETAIL, setDetail, detailFor, setEnvironment, fillLight, bakeSource, mergeBaked, nightGlow, nightTint, texture, flat, layered, rbox, box, ball, tube, ring, disc, plane, pill, bar, instances, rboxGeo, sphereGeo, capsuleGeo, cylGeo, discGeo, HPI, clamp, clamp01, smoothstep } from "./toy";
 import { cropScale, buildCrops } from "./crops3d";
 import { pxPerMetre, isFar, showFar } from "./far-detail";
 import { DECO_TREES } from "./trees-real";
 import { crownGeo, hedgeGeo } from "./crowns";
+import { rockGeo, slabGeo, limbsGeo, fernGeo, ROCKS } from "./rocks";
+import { POND_Y, MIRROR, pondGeometry, pondWater } from "./water";
+import { createMirror } from "./pond-mirror";
+import { MIST, MIST_COLOR, installLightFx, buildHalos, contactMaterial, skirtGeo, spotGeo } from "./light-fx";
 import { skyState, FIXED_SKY, vaneAngle, cloudCount, precipCount } from "./sky";
 import { WX, buildClouds, buildPrecip, RAIN_SPAN } from "./weather-fx";
 import { ORNAMENTS, wheelbarrow, barrel, crates, birdbath, mailbox, scarecrow, tractor, ladder, fruitCrate, rake, lilyPads, reeds, jetty, silo, cloche, hoseReel, hayScatter } from "./props3d";
@@ -58,6 +62,7 @@ const AREA_ICONS = { house: House, orchard: Trees, pasture: PawPrint, coop: PawP
 const dayNum = (key) => { const [y, m, d] = String(key || "").split("-").map(Number); return Date.UTC(y || 1970, (m || 1) - 1, d || 1) / 864e5; };
 const addDays = (key, n) => { const t = new Date((dayNum(key) + n) * 864e5); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`; };
 
+installLightFx(); // before any material compiles
 /* No textures at all (MAP_STYLE §2): grounding comes from the sun's soft shadow, the mulch under a tree is a flat disc. */
 
 /* ---------- shader effects ----------
@@ -86,7 +91,8 @@ function motionShader(sh) {
     .replace("#include <common>", "#include <common>\nuniform float uTime; uniform vec3 uWind; uniform vec3 uCenter; attribute float g3anim; attribute float g3phase; varying float g3va;")
     .replace("#include <begin_vertex>", `#include <begin_vertex>
 g3va = 1.;
-if (g3anim > 7.5) { float g3H = floor(g3phase) / 100., g3ph = fract(g3phase); float g3T = 8. + g3ph * 4.; float g3t = fract(uTime / g3T + g3ph); float g3fall = clamp(g3t / .07, 0., 1.); transformed.y -= g3H * g3fall * g3fall; float g3roll = clamp((g3t - .07) / .1, 0., 1.); transformed.x += g3roll * g3H * .12 * cos(g3ph * 6.28); transformed.z += g3roll * g3H * .12 * sin(g3ph * 6.28); g3va = 1. - smoothstep(.8, .92, g3t); }
+if (g3anim > 8.5) { float g3t = fract(uTime * 1.7 + g3phase), g3a = g3phase * 251.; transformed += vec3(cos(g3a) * g3t, (.5 + fract(g3phase * 7.3)) * 3. * g3t * (1. - g3t), sin(g3a) * g3t) * 11. * (.4 + .6 * fract(g3phase * 13.7)); }
+else if (g3anim > 7.5) { float g3H = floor(g3phase) / 100., g3ph = fract(g3phase); float g3T = 8. + g3ph * 4.; float g3t = fract(uTime / g3T + g3ph); float g3fall = clamp(g3t / .07, 0., 1.); transformed.y -= g3H * g3fall * g3fall; float g3roll = clamp((g3t - .07) / .1, 0., 1.); transformed.x += g3roll * g3H * .12 * cos(g3ph * 6.28); transformed.z += g3roll * g3H * .12 * sin(g3ph * 6.28); g3va = 1. - smoothstep(.8, .92, g3t); }
 else if (g3anim > 6.5) { float g3t = fract(uTime * .085 + g3phase); transformed.y += ${RAIN_SPAN.toFixed(1)} * (1. - g3t); transformed.x += sin(uTime * 1.3 + g3phase * 6.28) * .4; transformed.z += cos(uTime * 1.1 + g3phase * 5.1) * .4; transformed.xz += uWind.xy * uWind.z * (1. - g3t) * 2.5 + uCenter.xz; }
 else if (g3anim > 5.5) { float g3t = fract(uTime * .65 + g3phase); transformed.y += ${RAIN_SPAN.toFixed(1)} * (1. - g3t); transformed.xz += uWind.xy * uWind.z * (1. - g3t) * 3. + uCenter.xz; }
 else if (g3anim > 4.5) { float g3f = sin(uTime * 56.5 + g3phase * 6.28); vec3 g3p0 = position; g3p0.y += abs(position.x) * g3f * .9; g3p0.x *= 1. - abs(g3f) * .5; float g3h = uTime * .7 + g3phase * 6.28; float g3c = cos(g3h), g3s = sin(g3h); transformed = vec3(g3p0.x * g3c + g3p0.z * g3s, g3p0.y, -g3p0.x * g3s + g3p0.z * g3c) + vec3(sin(uTime * .9 + g3phase * 6.28) * .3, sin(uTime * 1.7 + g3phase * 3.) * .2 + .2, cos(uTime * .7 + g3phase * 5.) * .3); }
@@ -110,8 +116,8 @@ function materials() {
     lawn: (color = PAL.lawn) => texture(L(color, 6), "meadow"), soil: (color = PAL.soil) => texture(L(color, 6), "soil"), gravel: texture(L(PAL.gravel, 6), "gravel"), stoneFloor: (color = PAL.stone) => texture(L(color, 6), "stone"), concrete: texture(L(PAL.concrete, 6), "concrete"), earth: (color = PAL.earth) => texture(L(color, 6), "soil"), pavers: texture(L(0xe7e3da, 5), "stone"), hay: texture(flat(PAL.hay, { rough: .95 }), "hay"), hayFloor: texture(L(PAL.straw, 7), "hay"),
     // structure
     // look C (docs/MAP_STYLE.md §11): every structural material carries its own surface
-    cream: texture(flat(PAL.cream), "plaster"), white: flat(PAL.white), trim: flat(PAL.trim, { rough: .8 }), panel: texture(flat(PAL.panel), "planks"), stone: texture(flat(PAL.stone), "stone"), stoneDark: texture(flat(PAL.stoneDark), "stone"), rock: texture(nightTint(flat(PAL.rock), .6, [.12, .15, .24]), "concrete"), concreteSolid: texture(flat(PAL.concrete), "concrete"),
-    wood: texture(flat(PAL.wood), "wood"), woodMid: texture(flat(PAL.woodMid), "wood"), woodDark: texture(flat(PAL.woodDark), "wood"), woodPale: texture(flat(PAL.woodPale), "wood"), bark: texture(flat(0x7c583c), "wood"),
+    cream: texture(flat(PAL.cream), "plaster"), white: flat(PAL.white), trim: flat(PAL.trim, { rough: .8 }), panel: texture(flat(PAL.panel), "planks"), stone: texture(flat(PAL.stone), "stone"), stoneDark: texture(flat(PAL.stoneDark), "stone"), rock: texture(nightTint(flat(PAL.rock), .6, [.12, .15, .24]), "rock"), rim: texture(nightTint(flat(PAL.stoneDark, { variant: "rim" }), .4, [.12, .15, .24]), "rock"), concreteSolid: texture(flat(PAL.concrete), "concrete"),
+    wood: texture(flat(PAL.wood), "wood"), woodMid: texture(flat(PAL.woodMid), "wood"), woodDark: texture(flat(PAL.woodDark), "wood"), woodPale: texture(flat(PAL.woodPale), "wood"), bark: texture(flat(0x7c583c), "bark"),
     roofClay: texture(flat(PAL.terracotta, { variant: "roof" }), "roof"), roofSlate: texture(flat(PAL.slate, { variant: "roof" }), "slate"), // tiled roofs
     terracotta: texture(flat(PAL.terracotta), "clay"), sheet: texture(flat(PAL.slate, { variant: "sheet" }), "zinc"), slate: flat(PAL.slate), slateDark: flat(PAL.slateDark), zinc: texture(flat(PAL.zinc, { rough: .6, metal: .15 }), "zinc"), metal: texture(flat(PAL.metal, { rough: .5, metal: .3 }), "metal"), dark: flat(PAL.dark), ink: flat(0x4a3f36),
     barn: texture(flat(PAL.barn), "planks"), barnDark: texture(flat(PAL.barnDark), "planks"), green: flat(PAL.green), greenLight: flat(PAL.greenLight), greenDeep: flat(PAL.greenDeep), brass: flat(0xd9b35c, { rough: .4, metal: .5 }), red: flat(0xd9574a),
@@ -127,11 +133,12 @@ function materials() {
     shutter: texture(flat(PAL.woodMid, { variant: "shutter" }), "planks"),
     facade: texture(flat(PAL.plaster, { variant: "facade" }), "plaster"), tileA: texture(flat(PAL.stone, { variant: "tile" }), "tile"), tileB: texture(flat(PAL.concrete, { variant: "tile" }), "tile"),
     rug: flat(0xc98a63, { rough: 1 }), rugIn: flat(0xeee0c8, { rough: 1 }), bin: flat(0x4f6e45, { rough: .7 }), nLawn: texture(layered(flat(0x9cb55a, { rough: .96, variant: "nlawn" }), 2), "lawn"),
-    water: flat(PAL.water, { rough: .14, metal: 0, physical: true, env: 1.4 }), pondWater: ripple(flat(PAL.water, { rough: .14, metal: 0, physical: true, env: 1.4, variant: "pond" }), { time: TIME, ripple: WX.ripple }),
+    water: flat(PAL.water, { rough: .14, metal: 0, physical: true, env: 1.4 }), pondWater: pondWater(flat(PAL.water, { rough: .14, metal: 0, physical: true, env: 1.4, variant: "pond" }), { time: TIME, ripple: WX.ripple }), stream: flat(0xe4f4f8, { transparent: true, opacity: .6, depthWrite: false, variant: "stream" }),
     yard: texture(flat(PAL.yard, { rough: .95 }), "soil"), yardRim: flat(PAL.yardRim, { rough: .95 }),
     solar: flat(PAL.solar, { rough: .25, metal: .3, physical: true, env: 1.3 }), solarFrame: flat(PAL.solarFrame, { rough: .5, metal: .2 }),
     hedge: texture(nightTint(foliage(flat(PAL.hedge, { rough: .95 }), { sway: .02, freq: .6, from: .4 }), .55, [.07, .17, .12]), "hedge"),
     leaf: [...PAL.leaf, PAL.leafOlive, PAL.leafCitrus].map((c) => texture(nightTint(foliage(flat(c, { rough: .95 }), { sway: .06, freq: .25, from: 1.2 }), .55, [.07, .17, .12]), "hedge")), // 0-3 greens, 4 silvery olive, 5 deep citrus / fig
+    fern: nightTint(foliage(flat(0x5c8c3a, { rough: 1, side: THREE.DoubleSide, variant: "fern" }), { sway: .05, freq: 2, from: .1 }), .6, [.06, .13, .1]),
     tuft: nightTint(flat(0x6f9440, { rough: 1 }), .6, [.06, .12, .1]), flower: PAL.flower.map((c) => nightTint(flat(c, { rough: .9 }), .75, [.12, .14, .22])), flowerStem: flat(0x6fa05a, { rough: 1 }),
     compost: PAL.compost.map((c) => flat(c, { rough: 1 })), hive: PAL.hive.map((c) => flat(c)), pot: texture(flat(PAL.pot), "clay"), potRim: texture(flat(PAL.potRim), "clay"), mulch: texture(layered(flat(PAL.mulch, { rough: 1 }), 13), "soil"), mulchRim: layered(flat(PAL.soilLight, { rough: 1 }), 12),
     netting: flat(0xffffff, { transparent: true, opacity: .14, side: THREE.DoubleSide, depthWrite: false, rough: 1 }), shade: flat(0xeef2e6, { rough: .95 }),
@@ -141,6 +148,7 @@ function materials() {
       vertexShader: "varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
       fragmentShader: "varying vec2 vU; void main() { float r = length(vU - .5) * 2., a = pow(clamp(1. - r, 0., 1.), 1.3) * .42; gl_FragColor = vec4(.13, .16, .05, a); }",
     }),
+    contact: contactMaterial(),
     glow: new THREE.MeshLambertMaterial({ color: 0xffc83d, emissive: 0xffb300, emissiveIntensity: .55, transparent: true, opacity: .95 }),
     stageTag: STAGE_COLOR.map((c, i) => flat(c, { rough: .6, emissive: i === 5 ? 0x8a6a10 : 0x000000, ei: 1 })), tagPole: flat(PAL.tagPole),
     fruit: (color) => flat(color, { rough: .45, emissive: color, ei: .1 }), fruitDrop: (color) => Object.assign(motionMat(color, false), { transparent: true }),
@@ -148,7 +156,7 @@ function materials() {
     selectEdge: layered(new THREE.MeshBasicMaterial({ color: 0xf7c552, transparent: true, opacity: .95, depthWrite: false }), 15),
     pick: layered(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, depthWrite: false }), 16),
     pickEdge: layered(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, depthWrite: false }), 17),
-    smoke: motionMat(PAL.smoke, true), bee: motionMat(PAL.bee, false), rain: Object.assign(motionMat(0xeef6f9, false), { transparent: true, opacity: .75 }), snow: motionMat(0xffffff, false), swallow: motionMat(0xffffff, false, true), butterfly: motionMat(0xffffff, false),
+    smoke: motionMat(PAL.smoke, true), spray: motionMat(0xf2fafc, false), bee: motionMat(PAL.bee, false), rain: Object.assign(motionMat(0xeef6f9, false), { transparent: true, opacity: .75 }), snow: motionMat(0xffffff, false), swallow: motionMat(0xffffff, false, true), butterfly: motionMat(0xffffff, false),
   };
 }
 
@@ -187,7 +195,11 @@ function ribbonGeo(pts, width) {
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   return geo;
 }
-function contact() { /* retired 2026-10-05: blurred AO patches broke the flat-colour rule; the sun's soft shadow grounds objects */ }
+/* the soft dark edge where a wall, a bed or a pond meets the ground (light-fx.js); all of them merge into one draw call */
+function contact(g, M, cx, cz, w, d, oval = false) {
+  if (!M.contact) return;
+  const m = new THREE.Mesh(skirtGeo(w, d, .5, oval), M.contact); m.position.set(cx, .028, cz); g.add(m);
+}
 
 /* ---------- reusable structures ---------- */
 function tree(g, x, z, r, seed, M, y = 0, leafIdx = null) {
@@ -204,9 +216,8 @@ function toyTree(g, x, z, r, seed, M, y = 0, leafIdx = null) { // a backdrop tre
   if (y) { const tg = new THREE.Group(); tg.position.y = y; g.add(tg); g = tg; }
   const th = r * .55 + .3, leaf = M.leaf[leafIdx ?? Math.floor(srand(seed + 3) * 4)], spin = srand(seed) * 6.28;
   const habit = TREE_HABITS[Math.floor(srand(seed + 11) * TREE_HABITS.length)], tall = habit === "tall", k = r * (1.04 + srand(seed + 13) * .1), top = th + r * (tall ? 1.15 : .9);
-  // a trunk that thickens to the ground and leans a little, with three limbs reaching up into the crown
-  const trunk = tube(g, r * .075, r * .15, th + r * .6, M.bark, x, (th + r * .6) / 2, z, { seg: 12 }); trunk.rotation.z = (srand(seed + 7) - .5) * .08; trunk.rotation.x = (srand(seed + 8) - .5) * .06;
-  [0, 2.2, 4.3].forEach((a, i) => pill(g, [x, th + r * .15, z], [x + Math.cos(spin + a) * r * .42, th + r * (.62 + i * .08), z + Math.sin(spin + a) * r * .42], r * .04, M.bark, { seg: 7, cast: false }));
+  // trunk, limbs and twigs from one branching rule (rocks.js); the fork shows below the crown
+  const limbs = new THREE.Mesh(limbsGeo(Math.floor(srand(seed + 19) * 3)), M.bark); limbs.position.set(x, 0, z); limbs.scale.set(r, top / 1.3, r); limbs.rotation.y = spin; limbs.castShadow = true; limbs.receiveShadow = true; g.add(limbs);
   clump(g, habit, Math.floor(srand(seed + 5) * 3), leaf, x, top, z, [k, k * (.94 + srand(seed + 17) * .14), k], spin);
 }
 /* Trees standing on the property are look-C models (trees-real.js), drawn with the crops and orchard trees: instanced,
@@ -250,6 +261,7 @@ function fence(ctx, segs, { pickets = false, post = 1.05, off = [0, 0] } = {}) {
 }
 function buildFences(g, ctx, M) {
   const P = ctx.fences.plain, K = ctx.fences.picket;
+  if (M.contact) P.posts.forEach((q) => { const m = new THREE.Mesh(spotGeo(), M.contact); m.position.set(q.p[0], .028, q.p[2]); m.scale.setScalar(.24); g.add(m); });
   instances(g, capsuleGeo(.07, .86, 10, 3), M.woodDark, P.posts);
   instances(g, rboxGeo(1, .11, .09, .04, 1), M.woodMid, P.rails);
   instances(g, rboxGeo(.09, .84, .035, .016, 1), M.white, K.posts);
@@ -783,6 +795,26 @@ function plantAt(ctx, name, stage, x, z, y, size) {
   ctx.plants.push({ name, stage, x, y, z, s: cropScale(size, stage, name) * variation, ry: srand(x * 7 + z * 13) * 6.28 });
 }
 
+/* boulders and pebbles are plain meshes, so bake() merges every one of them into a single draw call */
+function placeRock(g, geo, M, { p, rx = 0, ry = 0, rz = 0, s = 1 }) {
+  const m = new THREE.Mesh(geo, M.rock); m.position.set(...p); m.rotation.set(rx, ry, rz); if (Array.isArray(s)) m.scale.set(...s); else m.scale.setScalar(s);
+  m.castShadow = true; m.receiveShadow = true; g.add(m);
+}
+/* the pond's coping: separate stones laid end to end, no two alike */
+function rimStones(g, w, d, oval, t, top, mat, tag) {
+  const pts = []; if (oval) for (let i = 0; i <= 96; i++) { const a = (i / 96) * Math.PI * 2; pts.push([w / 2 + Math.cos(a) * (w + t) / 2, d / 2 + Math.sin(a) * (d + t) / 2]); } else pts.push([-t / 2, 0], [w + t / 2, 0], null, [w, 0], [w, d], null, [w + t / 2, d], [-t / 2, d], null, [0, d], [0, 0]);
+  const runs = [[]]; pts.forEach((p) => (p ? runs[runs.length - 1].push(p) : runs.push([])));
+  let k = 1; runs.forEach((run) => {
+    const at = [0]; for (let i = 1; i < run.length; i++) at.push(at[i - 1] + Math.hypot(run[i][0] - run[i - 1][0], run[i][1] - run[i - 1][1]));
+    const total = at[at.length - 1], n = Math.max(2, Math.round(total / .56)), cuts = Array.from({ length: n + 1 }, (_, i) => (i === 0 || i === n ? i : i + (srand(k + i * 3) - .5) * .5) * total / n);
+    const point = (u) => { let i = 1; while (i < at.length - 1 && at[i] < u) i++; const q = (u - at[i - 1]) / (at[i] - at[i - 1]), a = run[i - 1], b = run[i]; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
+    for (let i = 0; i < n; i++, k++) {
+      const a = point(cuts[i]), b = point(cuts[i + 1]), len = Math.hypot(b[0] - a[0], b[1] - a[1]), h = .15 + srand(k * 5) * .06;
+      const m = new THREE.Mesh(slabGeo(k % 4), mat); m.position.set((a[0] + b[0]) / 2, top + .02, (a[1] + b[1]) / 2); m.scale.set(len * 1.0, h, t + .1 + srand(k * 7) * .08); m.rotation.set((srand(k * 11) - .5) * .07, Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + (srand(k * 13) - .5) * .06, (srand(k * 17) - .5) * .05, "YXZ"); m.castShadow = true; m.receiveShadow = true; g.add(tag(m));
+    }
+  });
+}
+
 function buildZone(z, ctx) {
   const { data, crops, M } = ctx;
   const g = new THREE.Group(); g.position.set(z.xM, 0, z.yM);
@@ -794,7 +826,7 @@ function buildZone(z, ctx) {
   let floor = 0, housing = null;
   if (z.type === "raised" || z.type === "herbs" || z.type === "veg") {
     if (z.type === "raised") {
-      const H = .4, t = .07, bm = M.wood;
+      const H = .4, t = .07, bm = M.wood; contact(g, M, cx, cz, w + t, d + t);
       // chunky rounded boards on every side, round-capped corner posts, a soil mound, drip lines
       [[cx, 0, w + .1, t, 0], [cx, d, w + .1, t, 0], [0, cz, t, d, HPI], [w, cz, t, d, HPI]].forEach(([x, zz, bw, bd]) => tag(rbox(g, bw, H, bd, bm, x, H / 2, zz, { r: .03, seg: 1 })));
       [[0, 0], [w, 0], [0, d], [w, d]].forEach(([x, zz]) => { tag(rbox(g, .13, H + .1, .13, M.woodDark, x, (H + .1) / 2, zz, { r: .04 })); ball(g, .085, M.woodDark, x, H + .12, zz, { seg: 10, rings: 8 }); });
@@ -803,7 +835,7 @@ function buildZone(z, ctx) {
       const lines = rowLines(z); instances(g, rboxGeo(1, .025, .025, .01, 1), M.dark, lines.map((l) => ({ p: [l.x, floor + .05, l.z], ry: l.ry, s: [l.len - .3, 1, 1] })), { cast: false });
       if (prows.length && prows.every((r) => r.stage <= 2) && Math.min(w, d) <= 1.8) cloche(g, cx, cz, { ry: w >= d ? HPI : 0, len: Math.max(w, d) - .4, w: Math.min(w, d) - .1, y: floor + .02 }); // young plants under a cloche
     } else if (z.type === "herbs") {
-      const H = .22, sm = M.stone;
+      const H = .22, sm = M.stone; contact(g, M, cx, cz, w + .24, d + .24);
       [[cx, 0, w + .24, .24], [cx, d, w + .24, .24], [0, cz, .24, d], [w, cz, .24, d]].forEach(([x, zz, bw, bd]) => tag(rbox(g, bw, H, bd, sm, x, H / 2, zz, { r: .07 })));
       floor = H - .06;
       const soil = soilMound(w, d, .04, M.soil()); soil.position.set(cx, floor, cz); tag(soil); g.add(soil);
@@ -881,17 +913,19 @@ function buildZone(z, ctx) {
       if (w * d > 60) { rbox(g, 1.2, .95, .8, M.woodMid, 1.0, .48, .7, { r: .06 }); ball(g, [.55, .25, .32], M.hay, 1.0, .95, .7, { seg: 12, rings: 7 }); ORNAMENTS.haybale(g, 2.4, .9, { seed: z.id.length, s: .8 }); hayScatter(g, 1.2, 1.5, { seed: z.id.length, r: 1.0 }); }
     }
   } else if (z.type === "water") {
-    const rimH = .5, t = .34, sm = M.stone, cm = M.stoneDark;
-    contact(g, M, cx, cz, w + .3, d + .3);
+    const rimH = .5, t = .34, sm = M.stone;
+    contact(g, M, cx, cz, w + 2 * t, d + 2 * t, oval);
     if (oval) {
       const wall = tube(g, 1, 1, rimH, sm, cx, rimH / 2, cz, { seg: 44, open: true }); wall.scale.set(w / 2 + t, 1, d / 2 + t); wall.material = flat(PAL.stone, { side: THREE.DoubleSide }); tag(wall);
       const inner = tube(g, 1, 1, rimH, sm, cx, rimH / 2, cz, { seg: 44, open: true, cast: false }); inner.scale.set(w / 2, 1, d / 2); inner.material = wall.material;
-      const cop = new THREE.Mesh(new THREE.TorusGeometry(1, t / (w / 2) / 2, 10, 44), cm); cop.rotation.x = -HPI; cop.position.set(cx, rimH, cz); cop.scale.set(w / 2 + t / 2, d / 2 + t / 2, 1); cop.castShadow = true; cop.receiveShadow = true; tag(cop); g.add(cop);
-      { const pw = new THREE.Mesh(new THREE.RingGeometry(.001, 1, 44, 10), M.pondWater); pw.rotation.x = -HPI; pw.position.set(cx, rimH - .14, cz); pw.scale.set(w / 2, d / 2, 1); pw.receiveShadow = true; g.add(pw); tag(pw); } // dense enough to ripple
-    } else {
-      [[cx, 0, w + t, t], [cx, d, w + t, t], [0, cz, t, d], [w, cz, t, d]].forEach(([x, zz, bw, bd]) => { tag(rbox(g, bw, rimH, bd, sm, x, rimH / 2, zz, { r: .1 })); tag(rbox(g, bw + .1, .1, bd + .1, cm, x, rimH + .02, zz, { r: .045, cast: false })); });
-      { const pw = new THREE.Mesh(new THREE.PlaneGeometry(w, d, Math.max(4, Math.round(w * 3)), Math.max(4, Math.round(d * 3))), M.pondWater); pw.rotation.x = -HPI; pw.position.set(cx, rimH - .14, cz); pw.receiveShadow = true; g.add(pw); tag(pw); }
-    }
+    } else [[cx, 0, w + t, t], [cx, d, w + t, t], [0, cz, t, d], [w, cz, t, d]].forEach(([x, zz, bw, bd]) => tag(rbox(g, bw, rimH, bd, sm, x, rimH / 2, zz, { r: .1 })));
+    rimStones(g, w, d, oval, t, rimH, M.rim, tag);
+    // the water: it falls from the inlet pipe on the right and leaves through the overflow on the left
+    const inlet = [w - .4, cz], ox = oval ? w * .1 : 0, outlet = [ox + .1, cz + d * .3];
+    { const pw = new THREE.Mesh(pondGeometry({ w, d, oval, inlet, outlet }), M.pondWater); pw.position.y = POND_Y; pw.receiveShadow = true; g.add(pw); tag(pw); ctx.keep.push(pw); (ctx.ponds ||= []).push({ x: off[0] + cx, z: off[1] + cz, r: Math.max(w, d) / 2 }); }
+    pill(g, [w - .3, rimH + .32, cz], [w - .37, rimH + .2, cz], .045, M.stream, { seg: 8, cast: false }); pill(g, [w - .36, rimH + .24, cz], [inlet[0], POND_Y - .05, cz], .035, M.stream, { seg: 8, cast: false });
+    for (let i = 0, n = ctx.device?.reduced ? 0 : ctx.device?.mobile ? 12 : 24; i < n; i++) (ctx.motion.spray ||= []).push({ p: [off[0] + inlet[0], POND_Y, off[1] + cz], s: .02, phase: (i + srand(i + 7) * .8) / n });
+    for (let i = 0, n = Math.max(2, Math.min(9, Math.round((w + d) * .65))); i < n; i++) { const a = i * 2.4 + z.id.length, k = oval ? 1 : 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); (ctx.fernSpots ||= []).push([off[0] + cx + Math.cos(a) * (w / 2 * k + t + .4), off[1] + cz + Math.sin(a) * (d / 2 * k + t + .4)]); }
     // lily pads on the water, reeds at the rim, a short jetty on bigger ponds
     lilyPads(g, cx - w * .18, cz + d * .12, { seed: z.id.length, n: Math.min(6, Math.max(3, Math.round(w * d / 8))), y: rimH - .13, r: Math.min(w, d) * .22 });
     reeds(g, oval ? cx + w * .36 : w - .3, oval ? cz - d * .3 : .35, { seed: z.id.length + 1, h0: rimH + .35 }); reeds(g, oval ? cx - w * .38 : .35, oval ? cz + d * .22 : d - .35, { seed: z.id.length + 2, n: 5, h0: rimH + .3 });
@@ -901,11 +935,11 @@ function buildZone(z, ctx) {
     pill(g, [w + t / 2 + .25, rimH + .32, cz], [w - .3, rimH + .32, cz], .05, M.zinc, { seg: 10 });
     ring(g, .12, .025, M.green, w + t / 2 + .25, rimH + .1, cz, { tube: 7, seg: 16 });
     bar(g, [w + t / 2 + .25, rimH + .1, cz], [w + t / 2 + .25, rimH + .34, cz], .02, M.metal, { seg: 6 });
-    pill(g, [-t / 2 - .1, rimH - .2, cz + d * .3], [-t / 2 - .5, rimH - .2, cz + d * .3], .05, M.zinc, { seg: 10 });
+    pill(g, [ox - t / 2 + .1, rimH - .2, cz + d * .3], [ox - t / 2 - .5, rimH - .2, cz + d * .3], .05, M.zinc, { seg: 10 });
   } else if (z.type === "greenhouse") {
     const H = 2.25, kw = .48, alongX = w >= d, rise = Math.max(.6, Math.min(w, d) * .3), F = M.trim;
-    (ctx.glowPools ||= []).push({ x: off[0] + cx, z: off[1] + cz, r: Math.max(w, d) * .62 }); // the lit greenhouse spills warm light after dark
-    contact(g, M, cx, cz, w, d, .006);
+    (ctx.glowPools ||= []).push({ x: off[0] + cx, z: off[1] + cz, r: Math.max(w, d) * .62 }); (ctx.airLights ||= []).push({ x: off[0] + cx, y: 1.2, z: off[1] + cz, s: [w * .85, 2.9, d * .8], k: .1 }); // the lit greenhouse spills warm light after dark
+    contact(g, M, cx, cz, w + .12, d + .12);
     tag(plane(g, w, d, M.soil(), cx, .01, cz));
     rbox(g, alongX ? w - .2 : .9, .03, alongX ? .9 : d - .2, M.gravel, cx, .02, cz, { r: .01, cast: false });
     // door on the gable end that faces the camera (W when the house runs along x, else S)
@@ -983,7 +1017,7 @@ function buildZone(z, ctx) {
     building(g, w, d, z.type, M, { clay: z.color === "clay", tag, ctx, off });
   } else if (z.type === "compost") {
     const H = 1.05, bays = Math.max(1, Math.min(3, Math.floor(w / 1.1))), bw = w / bays;
-    contact(g, M, cx, cz, w, d, .009);
+    contact(g, M, cx, cz, w, d);
     tag(plane(g, w + .4, d + .4, M.earth(0xcbbba2), cx, .012, cz));
     // slatted bays: rounded slats with gaps, round-capped posts
     const slatWall = (x, zz, len, ry, h = H) => { const n = Math.max(3, Math.round(h / .22)); for (let i = 0; i < n; i++) tag(rbox(g, len, .14, .05, M.wood, x, .11 + i * (h / n), zz, { ry, r: .02, seg: 1 })); };
@@ -1093,11 +1127,11 @@ function buildGrowth(g, ctx, M) { // stage markers and harvest halos for the who
   G.tags.forEach((list, st) => instances(g, rboxGeo(.22, .14, .035, .03, 1), M.stageTag[st], list, { cast: false }));
 }
 function buildMotion(g, ctx, M) { // chimney smoke, bees and falling fruit: instanced spheres animated in the vertex shader
-  const jobs = [["smoke", M.smoke, 3, ctx.motion.smoke], ["bees", M.bee, 1, ctx.motion.bees]];
+  const jobs = [["smoke", M.smoke, 3, ctx.motion.smoke], ["bees", M.bee, 1, ctx.motion.bees], ["spray", M.spray, 9, ctx.motion.spray || []]];
   if (ctx.fruitDrop && !ctx.device?.reduced) ctx.fruitDrop.forEach((list, color) => jobs.push(["drop", M.fruitDrop(color), 8, list]));
   jobs.forEach(([key, mat, anim, list]) => {
     if (!list.length) return;
-    const geo = new THREE.SphereGeometry(1, 10, 8), im = new THREE.InstancedMesh(geo, mat, list.length), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3();
+    const geo = key === "spray" ? new THREE.SphereGeometry(1, 6, 4) : new THREE.SphereGeometry(1, 10, 8), im = new THREE.InstancedMesh(geo, mat, list.length), M4 = new THREE.Matrix4(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), P = new THREE.Vector3();
     const an = new Float32Array(list.length), ph = new Float32Array(list.length);
     list.forEach((it, i) => { P.set(it.p[0], it.p[1], it.p[2]); S.set(it.s, key === "bees" ? it.s * .7 : it.s, key === "bees" ? it.s * 1.3 : it.s); M4.compose(P, Q, S); im.setMatrixAt(i, M4); an[i] = anim; ph[i] = it.phase; });
     geo.setAttribute("g3anim", new THREE.InstancedBufferAttribute(an, 1)); geo.setAttribute("g3phase", new THREE.InstancedBufferAttribute(ph, 1));
@@ -1513,11 +1547,11 @@ function buildWorld(ctx) {
       if (garden && edge === 2) continue; // the house stands on the far side
       if (garden && ctx.gardenOut) { const gx = edge === 0 ? ctx.gardenOut.x0 - r - .4 : edge === 1 ? ctx.gardenOut.x1 + r + .4 : x, gy = edge === 3 ? ctx.gardenOut.z1 + r + .3 : y; tree(world, gx, gy, r, i, M); continue; } // beyond the neighbours' gardens and the lane
       tree(world, x, y, r, i, M);
+      if (i % (ctx.device?.mobile ? 4 : 2) === 0) (ctx.fernSpots ||= []).push([x + Math.cos(i * 2.4) * .75, y + Math.sin(i * 2.4) * .75]); // ferns in the shade of the border
     }
     const rocks = []; const nr = Math.min(28, Math.round((fW + fH) / 5));
     const rm = garden ? Math.max(margin, 2.4) : margin; // a garden's rocks lie out past the fence, never on it or on the patio
     for (let i = 0; i < nr; i++) { const edge = i % 4, t = srand(i + 301), s = .2 + srand(i + 77) * .3; if (garden) continue; /* a back garden has no boulders: the neighbours' gardens surround it */ const x = edge === 0 ? -rm * .5 : edge === 1 ? fW + rm * .5 : t * fW, y = edge === 2 ? -rm * .45 : edge === 3 ? fH + rm * .5 : t * fH; rocks.push({ p: [x, s * .5, y], ry: t * 6, s: [s * 1.2, s * .7, s] }); }
-    instances(world, sphereGeo(12, 9), M.rock, rocks);
     // clumps of trees and boulders out on the hills, thinning with distance
     const far = [], nc = Math.min(64, 24 + Math.round((fW + fH) / 3));
     for (let i = 0; i < nc; i++) {
@@ -1528,11 +1562,12 @@ function buildWorld(ctx) {
       tree(world, x, y, r, i + 800, M, heightAt(x, y) - .05);
       if (!garden && srand(i * 11 + 713) < .35) { const s = .35 + srand(i * 13 + 717) * .5; /* boulders belong to farm hills, not to the streets round a back garden */ far.push({ p: [x + 2.2, heightAt(x + 2.2, y + 1) + s * .4, y + 1], ry: srand(i) * 6, s: [s * 1.3, s * .75, s] }); }
     }
-    instances(world, sphereGeo(12, 9), M.rock, far);
+    [...rocks, ...far].forEach((q, i) => placeRock(world, rockGeo(i % ROCKS), M, q));
   }
   if (balcony) { // a stone slab: no grass, no wild flowers
     buildFences(world, ctx, M); buildPots(world, ctx, M); buildGrowth(world, ctx, M); buildFruit(world, ctx, M); buildMotion(world, ctx, M); buildLife(world, ctx, M); buildGlowPools(world, ctx);
     plantDecoTrees(world, ctx, M); buildCrops(world, ctx.plants, TIME, ctx.focusBounds);
+    airLight(world, ctx, M);
     bake(world, new Set([...ctx.hits, ...ctx.plotHits, ctx.ground, ctx.apron, ...ctx.keep]));
     const herd = buildHerd(ctx.herd, TIME); if (herd) { world.add(herd.mesh); ctx.herdMesh = herd; }
     return world;
@@ -1558,12 +1593,14 @@ function buildWorld(ctx) {
     for (let i = 0; i < nfo; i++) { const q = ring(i, 1301); if (!q) continue; const [x, y] = q, h0 = heightAt(x, y), s = .8 + srand(i + 1307) * .6; ctx.tufts.push({ p: [x, h0, y], ry: srand(i + 1309) * 3, s }); for (let k = 0; k < 4; k++) heads[(i * 2 + k) % heads.length].push({ p: [x + (srand(i * 3 + k + 1311) - .5) * .3, h0 + .2 * s + srand(i + k + 1313) * .08, y + (srand(i * 5 + k + 1317) - .5) * .3], s: .035 + srand(i * 7 + k + 1319) * .02 }); }
     const pebbles = [], np = Math.min(mob ? 50 : 120, Math.round((fW + fH) * 1.6));
     for (let i = 0; i < np; i++) { const q = ring(i, 1401); if (!q) continue; const [x, y] = q, s = .05 + srand(i + 1403) * .08; pebbles.push({ p: [x, heightAt(x, y) + s * .25, y], ry: srand(i + 1405) * 6, s: [s * 1.3, s * .6, s] }); }
-    instances(world, sphereGeo(8, 6), M.rock, pebbles, { cast: false, receive: true });
+    pebbles.forEach((q) => placeRock(world, rockGeo(1, true), M, q));
   }
+  instances(world, fernGeo(), M.fern, (ctx.fernSpots || []).filter(([x, y]) => !inZone(x, y, .1) && !onRoad(x, y)).map(([x, y], i) => ({ p: [x, heightAt(x, y), y], ry: srand(i + 1501) * 6.28, s: .75 + srand(i + 1503) * .5 })), { cast: false });
   heads.forEach((list, k) => instances(world, sphereGeo(8, 6), M.flower[k], list, { cast: false, receive: false }));
   // everything collected across the zones is drawn once for the whole farm
   buildFences(world, ctx, M); buildTufts(world, ctx, M); buildPots(world, ctx, M); buildGrowth(world, ctx, M); buildFruit(world, ctx, M); buildMotion(world, ctx, M); buildGlowPools(world, ctx); buildLife(world, ctx, M);
   plantDecoTrees(world, ctx, M); buildCrops(world, ctx.plants, TIME, ctx.focusBounds);
+  airLight(world, ctx, M); ctx.mirrorSrc = mirrorSources(world, ctx, M);
   bake(world, new Set([...ctx.hits, ...ctx.plotHits, ctx.ground, ctx.apron, ...ctx.keep])); // the terrain keeps its vertex colours; the vanes stay live
   const herd = buildHerd(ctx.herd, TIME); if (herd) { world.add(herd.mesh); ctx.herdMesh = herd; } // every animal, one draw call, moving in the vertex shader
   // swallows over the farm, butterflies over the flowers (fauna-fx.js) — shown or hidden by the sky state
@@ -1584,7 +1621,7 @@ export function buildZoneIcon({ zone, data, crops, todayKey }) {
   const DETAIL = { barrel, crates, birdbath, tractor };
   ctx.details.forEach((dd) => { const fn = DETAIL[dd.kind]; if (fn) fn(world, dd.x, dd.z, { ry: dd.ry || 0 }); });
   buildFences(world, ctx, M); buildTufts(world, ctx, M); buildPots(world, ctx, M); buildFruit(world, ctx, M);
-  ctx.motion.smoke = []; buildMotion(world, ctx, M);
+  ctx.motion.smoke = []; ctx.motion.spray = []; buildMotion(world, ctx, M);
   plantDecoTrees(world, ctx, M); buildCrops(world, ctx.plants, TIME);
   const herd = buildHerd(ctx.herd, TIME); if (herd) world.add(herd.mesh);
   return world;
@@ -1595,6 +1632,30 @@ export function buildTreeIcon({ name, stage }) {
   const M = materials(), ctx = { plants: [], fruit: new Map(), growth: { glows: [] } }, g = new THREE.Group();
   fruitTree(g, ctx, 0, 0, 3.4, stage, name.toLowerCase(), 7, M, [0, 0]); buildCrops(g, ctx.plants, TIME);
   return g;
+}
+/* every lamp, bulb and lit pane of the finished world gets its ball of light (light-fx.js buildHalos) */
+function airLight(world, ctx, M) {
+  const list = [...(ctx.airLights || [])], P = new THREE.Vector3(), I = new THREE.Matrix4(), box = new THREE.Box3(), size = new THREE.Vector3(); world.updateMatrixWorld(true);
+  world.traverse((o) => {
+    if (!o.isMesh || (o.material !== M.lamp && o.material !== M.bulb && o.material !== M.winGlass)) return;
+    if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, I); P.setFromMatrixPosition(I.premultiply(o.matrixWorld)); list.push({ x: P.x, y: P.y, z: P.z, r: .22, k: .16 }); } return; }
+    box.setFromObject(o); box.getCenter(P); box.getSize(size);
+    list.push(o.material === M.winGlass ? { x: P.x, y: P.y, z: P.z, s: [size.x * .5 + .4, size.y * .5 + .45, size.z * .5 + .4], k: .3 } : { x: P.x, y: P.y, z: P.z, r: .75, k: .7 });
+  });
+  const halos = buildHalos(list); if (halos) world.add(halos);
+}
+/* what stands close enough to a pond to be seen in it: shapes and plain colours for pond-mirror.js. Computers only. */
+function mirrorSources(world, ctx, M) {
+  const ponds = ctx.ponds; if (!ponds?.length || ctx.device?.mobile) return null;
+  const skip = new Set([...ctx.hits, ...ctx.plotHits, ctx.ground, ctx.apron, ...ctx.keep]), things = [], S = new THREE.Sphere(), I = new THREE.Matrix4();
+  const near = (x, z, r) => ponds.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 7 + r);
+  world.traverse((o) => {
+    const m = o.material; if (!o.isMesh || skip.has(o) || !m?.color || m.transparent || m.vertexColors || !m.visible) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const take = (matrix) => { S.copy(o.geometry.boundingSphere).applyMatrix4(matrix); if (S.center.y + S.radius > POND_Y && near(S.center.x, S.center.z, Math.min(S.radius, 4))) things.push({ geo: o.geometry, matrix: matrix.clone(), color: m.color, glow: m === M.winGlass ? .7 : m === M.lamp || m === M.bulb ? 1.4 : 0 }); };
+    if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, I); take(I.premultiply(o.matrixWorld)); } else take(o.matrixWorld);
+  });
+  return { things, ponds, trees: ctx.plants.filter((t) => t.tree && near(t.x, t.z, t.s)).map((t) => ({ x: t.x, y: t.y, z: t.z, s: t.s, color: new THREE.Color(PAL.leaf[1]) })) };
 }
 /* Merge every static mesh that shares a material into one draw call. Instanced meshes, the
    hit boxes and the ground are left alone. Turns thousands of draw calls into a couple of hundred.
@@ -2063,12 +2124,15 @@ export default function Grove3D(props) {
       scene.background = new THREE.Color(s.fog);
       if (st.fogRange) scene.fog = new THREE.Fog(s.fog, st.fogRange.near * (s.fogNear ?? 1), st.fogRange.far);
       NIGHT.value = clamp((3 - s.elevation) / 9, 0, 1); // windows and lamps come on as the sun sets
+      MIRROR.sky.value.set(s.waterSky); MIST.value[0] = s.mist * .5; MIST.value[3] = mobile ? 0 : 1; lin.set(s.waterSky).lerp(new THREE.Color(0xffffff), .6).getRGB(lin, THREE.SRGBColorSpace); MIST_COLOR.value.set([lin.r, lin.g, lin.b]);
       WIND.value.set(s.windDir[0], s.windDir[1], s.windStrength); WX.ripple.value = s.precip === "rain" ? 3 : 1;
       (st.vanes || []).forEach((v) => { v.rotation.y = vaneAngle(s.windDir); });
       st.setWeatherFx(s);
       if (st.dims) st.setupSun(); else renderer.shadowMap.needsUpdate = true;
       st.requestRender();
     };
+    // phones skip the mirror: their ponds show the sky only
+    if (!mobile && !latest.current.preview) st.mirror = createMirror(renderer);
     // clouds and rain/snow live in the scene (not the world) so a world rebuild keeps them
     st.fx = { clouds: null, cloudKey: "", precip: null, precipKey: "" };
     st.setWeatherFx = (s) => {
@@ -2097,6 +2161,7 @@ export default function Grove3D(props) {
       }
       // shared clock for the shader effects; the harvest halo breathes; clouds drift downwind
       if (animOn) { const dt = lastNow ? Math.min(.1, (now - lastNow) / 1000) : 0; TIME.value = now / 1000; WX.drift.value += dt * (.3 + .3 * WIND.value.z); }
+      MIST.value[1] = WX.drift.value * WIND.value.x; MIST.value[2] = WX.drift.value * WIND.value.y;
       lastNow = now; WX.center.value.copy(controls.target);
       st.hanging?.forEach(({ group, phase }) => {
         const swing = st.reduced ? 0 : Math.sin(TIME.value * 1.35 + phase) * (.012 + WIND.value.z * .025);
@@ -2106,6 +2171,7 @@ export default function Grove3D(props) {
       setEnvironment(envTex, st.sky.envIntensity); // glossy materials reflect this map's own environment (a no-op unless it changed)
       const plain = isFar(pxPerMetre(S.H, CAM.fov, controls.dist), st.plain); // zoomed out on a phone farm: small repeated shapes go plain
       if (plain !== st.plain) { st.plain = plain; showFar(st.farMeshes, plain); if (!plain && st.farMeshes.length) renderer.shadowMap.needsUpdate = true; } // the shadows are drawn once: redraw them from the originals
+      st.mirror?.render(camera, pxPerMetre(S.H, CAM.fov, controls.dist));
       renderer.render(scene, camera);
       st.calls = renderer.info.render.calls;
       // zone names hang just above the front edge of the thing they name (the footprint edge nearest the
@@ -2261,7 +2327,9 @@ export default function Grove3D(props) {
       const { fW, fH, margin } = st.dims, t = new THREE.Vector3(fW / 2, 0, fH / 2), big = Math.max(fW, fH);
       // the sun's direction comes from the sky state (a high afternoon sun by default: short, soft shadows)
       sun.position.copy(t).add(new THREE.Vector3(...st.sky.sunDir).normalize().multiplyScalar(big * 2)); sun.target.position.copy(t);
-      const e = big * .85 + margin * 2, sc = sun.shadow.camera; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 1; sc.far = big * 6; sc.updateProjectionMatrix();
+      const e = big * .85 + margin * 2, sc = sun.shadow.camera; sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 1; sc.far = mobile ? big * 6 : 1 + e * 6; sc.updateProjectionMatrix();
+      if (!mobile) sun.shadow.radius = 1 / (sc.far - sc.near); // computers: edges soften with distance; the number is depth per metre (light-fx.js)
+      st.mirror?.light(hemi, sun);
       renderer.shadowMap.needsUpdate = true;
     };
     st.select = (id) => {
@@ -2362,7 +2430,7 @@ export default function Grove3D(props) {
       latest.current.onEngine?.(null); ghost.children.forEach((m) => m.geometry.dispose()); ghostFill.dispose(); ghostEdge.dispose();
       if (st.hoverOutline) st.hoverOutline.geometry.dispose(); hoverMaterial.dispose();
       if (st.rowHoverOutline) st.rowHoverOutline.geometry.dispose(); rowHoverMaterial.dispose();
-      if (st.world) disposeWorld(st.world);
+      if (st.world) disposeWorld(st.world); st.mirror?.dispose();
       if (st.fx?.clouds) { st.fx.clouds.geometry.dispose(); st.fx.clouds.material.dispose(); } if (st.fx?.precip) { st.fx.precip.dispose(); st.fx.precip.geometry.dispose(); }
       setEnvironment(null, .22); envTex.dispose(); renderer.dispose(); if (renderer.domElement.parentNode === el) el.removeChild(renderer.domElement); state.current = null;
     };
@@ -2413,6 +2481,7 @@ export default function Grove3D(props) {
       applyLegs(st.herdMesh, legs);
       st.requestRender();
     };
+    st.mirror?.build(ctx.mirrorSrc || { things: [], trees: [], ponds: [] });
     st.farMeshes = []; st.plain = false; st.world.traverse((m) => { if (m.userData.far) st.farMeshes.push(m); });
     st.scene.add(st.world);
     st.anchors = Object.fromEntries(P.zones.map((z) => [z.id, { cx: z.xM + z.wM / 2, cz: z.yM + z.hM / 2, h: 0, corners: [[z.xM, z.yM], [z.xM + z.wM, z.yM], [z.xM + z.wM, z.yM + z.hM], [z.xM, z.yM + z.hM]], area: z.wM * z.hM, thin: P.env === "balcony" && Math.min(z.wM, z.hM) <= .8, sel: 0, w: Math.min(23, z.name.length) * 6 + 16 + (/^\d+$/.test(z.name.trim()) ? 0 : 15) }]));
@@ -2467,7 +2536,7 @@ export default function Grove3D(props) {
       if (o) {
         if (o.fixed) live = false;
         if (o.hour != null) date.setHours(o.hour, 0, 0, 0);
-        if (o.wx || o.windKmh != null) wx = { code: { clear: 0, overcast: 3, rain: 61, snow: 73 }[o.wx] ?? 0, windKmh: o.windKmh ?? 10, windDeg: o.windDeg ?? 240, temp: o.temp ?? 15 };
+        if (o.wx || o.windKmh != null) wx = { code: { clear: 0, overcast: 3, rain: 61, snow: 73, fog: 45 }[o.wx] ?? 0, windKmh: o.windKmh ?? 10, windDeg: o.windDeg ?? 240, temp: o.temp ?? 15 };
       }
       st.applySky(skyState({ date, lat: latest.current.lat ?? 50, lng: o && o.hour != null ? null : latest.current.lng, weather: wx && wx.ok !== false ? wx : null, liveSky: live, reduced: st.reduced }));
     };
