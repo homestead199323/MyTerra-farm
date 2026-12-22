@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { TOY, STAGE_HEX } from "./palette";
+import { farGeometry } from "./far-detail";
 
 export const HPI = Math.PI / 2;
 /* NIGHT (0..1) — set by Grove3D's sky; window glass and lamps glow warm as it rises */
@@ -349,6 +350,9 @@ export function instances(g, geo, mat, items, { cast = true, receive = true } = 
   if (!items.length) return null;
   const im = new THREE.InstancedMesh(geo, mat, items.length), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler();
   items.forEach((it, i) => { P.set(it.p[0], it.p[1], it.p[2]); E.set(it.rx || 0, it.ry || 0, it.rz || 0, "YXZ"); Q.setFromEuler(E); const s = it.s || 1; if (Array.isArray(s)) S.set(s[0], s[1], s[2]); else S.set(s, s, s); M.compose(P, Q, S); im.setMatrixAt(i, M); });
+  if (DETAIL.value < 1) { // phone farm tier: a plainer twin for the whole-farm view (far-detail.js)
+    const far = farGeometry(geo, items.reduce((n, it) => Math.max(n, ...[it.s || 1].flat()), 0)); if (far) im.userData.far = far;
+  }
   im.instanceMatrix.needsUpdate = true; im.castShadow = cast; im.receiveShadow = receive; g.add(im); return im;
 }
 

@@ -15,6 +15,7 @@ import './crops-real.test.js';
 import './animals-real.test.js';
 import './surfaces.test.js';
 import './toy.test.js';
+import './far-detail.test.js';
 import './planting-flow.test.js';
 import './crowns.test.js';
 import './planned.test.js';

@@ -38,6 +38,7 @@ import { GROUND_TONES, pathTones } from "./palette";
 import { TREE_RE } from "./crop-families";
 import { PAL, STAGE_COLOR, NIGHT, WIND, DETAIL, setDetail, detailFor, setEnvironment, fillLight, bakeSource, mergeBaked, nightGlow, nightTint, texture, ripple, flat, layered, rbox, box, ball, tube, ring, disc, plane, pill, bar, instances, rboxGeo, sphereGeo, capsuleGeo, cylGeo, discGeo, HPI, clamp, clamp01, smoothstep } from "./toy";
 import { cropScale, buildCrops } from "./crops3d";
+import { pxPerMetre, isFar, showFar } from "./far-detail";
 import { DECO_TREES } from "./trees-real";
 import { crownGeo, hedgeGeo } from "./crowns";
 import { skyState, FIXED_SKY, vaneAngle, cloudCount, precipCount } from "./sky";
@@ -731,20 +732,20 @@ function tuftsIn(ctx, count, seed, area, { y = 0, off = [0, 0] } = {}) { // area
   for (let i = 0; i < count; i++) { const [x, z] = area(i); if (x == null) continue; const s = .7 + srand(seed + i) * .7, ry = srand(seed + i + 5) * 3; ctx.tufts.push({ p: [off[0] + x, y, off[1] + z], ry, s }); }
 }
 const tuftGeos = new Map();
-function tuftGeo() { // a clump of seven thin bent blades of different heights, merged: grass tufts and wild flowers are instanced from it
-  if (tuftGeos.has("t")) return tuftGeos.get("t");
+function tuftGeo(far = false) { // a clump of seven thin bent blades of different heights, merged: grass tufts and wild flowers are instanced from it (far: four simpler blades, far-detail.js)
+  const key = far ? "far" : "t"; if (tuftGeos.has(key)) return tuftGeos.get(key);
   const parts = [];
-  for (let i = 0; i < 7; i++) { // two upright blades in the middle, five leaning out round them; each bends over toward its tip
-    const mid = i < 2, a = (i / 7) * 6.28 + srand(i + 61) * .8, h = (mid ? .34 : .2) + srand(i + 71) * .12, lean = mid ? .08 + i * .1 : .38 + srand(i + 81) * .3, c = new THREE.ConeGeometry(.02, h, 3, 2, true), q = c.attributes.position;
+  for (const i of far ? [0, 2, 4, 6] : [0, 1, 2, 3, 4, 5, 6]) { // two upright blades in the middle, five leaning out round them; each bends over toward its tip
+    const mid = i < 2, a = (i / 7) * 6.28 + srand(i + 61) * .8, h = (mid ? .34 : .2) + srand(i + 71) * .12, lean = mid ? .08 + i * .1 : .38 + srand(i + 81) * .3, c = new THREE.ConeGeometry(far ? .028 : .02, h, 3, far ? 1 : 2, true), q = c.attributes.position;
     c.translate(0, h / 2, 0); for (let k = 0; k < q.count; k++) { const y = q.getY(k) / h; q.setZ(k, q.getZ(k) + y * y * h * .32); } c.rotateX(lean); c.rotateY(a); c.translate(Math.sin(a) * .035, 0, Math.cos(a) * .035); c.computeVertexNormals(); parts.push(c);
   }
-  const g = mergeGeometries(parts, false); parts.forEach((p) => p.dispose()); g.userData.shared = true; tuftGeos.set("t", g); return g;
+  const g = mergeGeometries(parts, false); parts.forEach((p) => p.dispose()); g.userData.shared = true; tuftGeos.set(key, g); return g;
 }
 function buildLife(g, ctx, M) { // flower heads and festoon bulbs collected by balconyLife / gardenLife / windowBoxes
   (ctx.lifeHeads || []).forEach((list, k) => instances(g, sphereGeo(8, 6), M.flower[k], list, { cast: false, receive: false }));
   if (ctx.lifeBulbs?.length) instances(g, sphereGeo(10, 8), M.bulb, ctx.lifeBulbs, { cast: false, receive: false });
 }
-function buildTufts(g, ctx, M) { instances(g, tuftGeo(), M.tuft, ctx.tufts, { cast: false, receive: true }); }
+function buildTufts(g, ctx, M) { const im = instances(g, tuftGeo(), M.tuft, ctx.tufts, { cast: false, receive: true }); if (im && DETAIL.value < 1) im.userData.far = tuftGeo(true); }
 /* warm light pools on the ground in front of lit doors and round the greenhouse after dark (look A). One instanced
    disc, additive, fading with NIGHT: invisible by day, no lights added to the scene (cheap on phones). */
 let glowPoolMat = null;
@@ -1624,6 +1625,7 @@ function bake(world, keep) {
 function disposeWorld(world) {
   world.traverse((m) => {
     if (!m.isMesh) return;
+    if (m.userData.far) showFar([m], false); // its own geometry back first, so that is the one freed
     if (m.isInstancedMesh) m.dispose();
     if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose();
   });
@@ -2049,7 +2051,7 @@ export default function Grove3D(props) {
     const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const IDLE_MS = 1000 / 30; // idle animation rate (20 fps on phones made the sway look like lag); gestures and camera moves render every frame
     const st = { renderer, scene, camera, sun, world: null, hits: [], plotHits: [], dims: null, fitted: false, anchors: {}, highlight: null, pickGroup: null, picked: null, calls: 0, animating: false };
-    st.reduced = reduced; st.mobile = mobile; st.coarse = coarse; st.envTex = envTex; state.current = st;
+    st.farMeshes = []; st.plain = false; st.reduced = reduced; st.mobile = mobile; st.coarse = coarse; st.envTex = envTex; state.current = st;
     if (import.meta.env?.DEV && typeof window !== "undefined") window.__g3 = st; // dev-only inspection hook
     // the sky (sky.js) owns every light value; FIXED_SKY reproduces the map's original fixed afternoon
     st.sky = FIXED_SKY;
@@ -2102,6 +2104,8 @@ export default function Grove3D(props) {
       });
       if (st.M) st.M.glow.emissiveIntensity = .45 + .3 * Math.sin(TIME.value * 2.2);
       setEnvironment(envTex, st.sky.envIntensity); // glossy materials reflect this map's own environment (a no-op unless it changed)
+      const plain = isFar(pxPerMetre(S.H, CAM.fov, controls.dist), st.plain); // zoomed out on a phone farm: small repeated shapes go plain
+      if (plain !== st.plain) { st.plain = plain; showFar(st.farMeshes, plain); if (!plain && st.farMeshes.length) renderer.shadowMap.needsUpdate = true; } // the shadows are drawn once: redraw them from the originals
       renderer.render(scene, camera);
       st.calls = renderer.info.render.calls;
       // zone names hang just above the front edge of the thing they name (the footprint edge nearest the
@@ -2409,6 +2413,7 @@ export default function Grove3D(props) {
       applyLegs(st.herdMesh, legs);
       st.requestRender();
     };
+    st.farMeshes = []; st.plain = false; st.world.traverse((m) => { if (m.userData.far) st.farMeshes.push(m); });
     st.scene.add(st.world);
     st.anchors = Object.fromEntries(P.zones.map((z) => [z.id, { cx: z.xM + z.wM / 2, cz: z.yM + z.hM / 2, h: 0, corners: [[z.xM, z.yM], [z.xM + z.wM, z.yM], [z.xM + z.wM, z.yM + z.hM], [z.xM, z.yM + z.hM]], area: z.wM * z.hM, thin: P.env === "balcony" && Math.min(z.wM, z.hM) <= .8, sel: 0, w: Math.min(23, z.name.length) * 6 + 16 + (/^\d+$/.test(z.name.trim()) ? 0 : 15) }]));
     st.hits.forEach((h) => { const a = st.anchors[h.userData.zoneId]; if (a) a.h = Math.min(6, h.userData.bounds.h); }); // label height: roof ridge, bed edge…
