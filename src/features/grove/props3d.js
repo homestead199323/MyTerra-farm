@@ -8,6 +8,7 @@
    MARKER: GROVE_PROPS_3D_V1
    ═══════════════════════════════════════════ */
 import * as THREE from "three";
+import { rockGeo, reedGeo } from "./rocks";
 import { PAL, flat, rbox, box, ball, tube, ring, disc, pill, bar, cone, HPI } from "./toy";
 
 const F = (c, o) => flat(c, o);
@@ -87,8 +88,9 @@ export function bench(g, x, z, { seed = 1, ry = null } = {}) {
 }
 export function rock(g, x, z, { seed = 1, s = 1 } = {}) {
   const h = at(g, x, z, srnd(seed) * 6.28);
-  ball(h, [.48 * s, .3 * s, .38 * s], F(PAL.rock), 0, .2 * s, 0, { seg: 12, rings: 9, rz: .12 });
-  ball(h, [.24 * s, .17 * s, .22 * s], F(PAL.rockDark), .4 * s, .1 * s, .14 * s, { seg: 10, rings: 7 });
+  const put = (v, size, mat, px, py, pz, ry) => { const m = new THREE.Mesh(rockGeo(v), mat); m.position.set(px, py, pz); m.scale.set(...size); m.rotation.y = ry; m.castShadow = true; m.receiveShadow = true; h.add(m); };
+  put(seed % 3, [.5 * s, .36 * s, .42 * s], F(PAL.rock), 0, .2 * s, 0, 0);
+  put((seed + 1) % 3, [.25 * s, .19 * s, .23 * s], F(PAL.rock), .45 * s, .1 * s, .16 * s, 1.3);
 }
 /* ---------- detail props ---------- */
 export function wheelbarrow(g, x, z, { ry = 0 } = {}) {
@@ -179,12 +181,13 @@ export function lilyPads(g, x, z, { seed = 1, n = 4, y = 0, r = .9 } = {}) { // 
     if (i % 2 === 0) { ball(h, [.055, .04, .055], F(0xf48fb1), px + pr * .3, y + .04, pz, { seg: 10, rings: 7 }); ball(h, .025, F(0xf6d46a), px + pr * .3, y + .07, pz, { seg: 8, rings: 6 }); }
   }
 }
-export function reeds(g, x, z, { seed = 1, n = 7, h0 = .7 } = {}) { // a clump of tall stems with brown cattail heads
+export function reeds(g, x, z, { seed = 1, n = 7, h0 = .7 } = {}) { // a clump of long bending leaves (rocks.js) with brown cattail heads
   const h = at(g, x, z, srnd(seed) * 6.28);
-  for (let i = 0; i < n; i++) {
-    const a = srnd(seed * 3 + i) * 6.28, dd = Math.sqrt(srnd(seed * 5 + i)) * .16, px = Math.cos(a) * dd, pz = Math.sin(a) * dd, hh = h0 * (.7 + srnd(seed * 7 + i) * .5), lean = (srnd(seed * 11 + i) - .5) * .12;
-    pill(h, [px, 0, pz], [px + lean, hh, pz + lean], .014, F(PAL.leafOlive), { seg: 5, cap: 2, cast: false });
-    if (i % 3 === 0) pill(h, [px + lean * .8, hh * .72, pz + lean * .8], [px + lean, hh - .02, pz + lean], .03, F(0x8f6b4c), { seg: 7, cap: 3, cast: false });
+  const leaves = new THREE.Mesh(reedGeo(seed, n * 2, h0 * 1.15), F(PAL.leafOlive, { side: THREE.DoubleSide, variant: "reed" })); leaves.receiveShadow = true; leaves.castShadow = true; h.add(leaves);
+  for (let i = 0; i < n; i += 2) { // every other stem carries a cattail
+    const a = srnd(seed * 3 + i) * 6.28, dd = Math.sqrt(srnd(seed * 5 + i)) * .16, px = Math.cos(a) * dd, pz = Math.sin(a) * dd, hh = h0 * (.85 + srnd(seed * 7 + i) * .45), lean = (srnd(seed * 11 + i) - .5) * .12;
+    pill(h, [px, 0, pz], [px + lean, hh, pz + lean], .012, F(PAL.leafOlive), { seg: 5, cap: 2, cast: false });
+    pill(h, [px + lean * .8, hh * .74, pz + lean * .8], [px + lean, hh - .02, pz + lean], .03, F(0x8f6b4c), { seg: 7, cap: 3, cast: false });
   }
 }
 export function jetty(g, x, z, { ry = 0, len = 1.4, w = .8, y = .5 } = {}) { // a short plank deck on four capsule posts, reaching over the water

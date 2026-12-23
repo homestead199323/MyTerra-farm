@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sunPosition,skyState,FIXED_SKY,weatherOf,windToScene,precipCount,cloudCount,vaneAngle} from '../src/features/grove/sky.js';
+import {sunPosition,skyState,FIXED_SKY,weatherOf,windToScene,precipCount,cloudCount,vaneAngle,mistAt} from '../src/features/grove/sky.js';
 
 const near=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,`${msg}: ${a} vs ${b} (±${tol})`);
 const finite=(o)=>Object.entries(o).forEach(([k,v])=>{if(typeof v==='number')assert.ok(Number.isFinite(v),`${k} finite`);if(Array.isArray(v))v.forEach((x,i)=>assert.ok(Number.isFinite(x),`${k}[${i}] finite`));});
@@ -49,4 +49,10 @@ test('sky: longitude and summer time — Brussels 21:00 CEST is still daylight',
 test('sky: liveSky off is calm whatever the forecast',()=>{
   const s=skyState({date:new Date(2026,0,1,2,0),lat:51.5,liveSky:false,weather:{code:61,windKmh:60,windDeg:90}});
   assert.equal(s.windStrength,FIXED_SKY.windStrength);assert.deepEqual(s.windDir,FIXED_SKY.windDir);assert.equal(s.precip,'none');assert.equal(s.cloud,0);
+});
+test('sky: ground mist only on calm dry mornings and in fog',()=>{
+  const m=(o)=>mistAt({elevation:3,morning:true,...o});
+  assert.ok(m({})>.5);assert.equal(m({morning:false}),0);assert.equal(m({elevation:35}),0);assert.equal(m({elevation:-10}),0);
+  assert.equal(m({windStrength:.8}),0);assert.equal(m({precip:'rain'}),0);assert.equal(m({morning:false,foggy:true}),1);
+  assert.equal(FIXED_SKY.mist,0);assert.match(skyState({date:new Date(2026,5,21,12,0),lat:51.5}).waterSky,/^#[0-9a-f]{6}$/);
 });

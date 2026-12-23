@@ -37,10 +37,10 @@ function dirFrom(elevationDeg, azimuthDeg) {
 
 /* light presets by solar elevation (spec §1) */
 const PRESETS = [
-  { el: 35, sunColor: "#fff0d6", sunIntensity: 2.45, hemiSky: "#ffffff", hemiGround: "#b3ac78", hemiIntensity: .66, fog: "#c3bd78", exposure: 1.15, shadowIntensity: .97, envIntensity: .22 },
-  { el: 12, sunColor: "#ffe2bd", sunIntensity: 1.8, hemiSky: "#fff6ea", hemiGround: "#b3ac78", hemiIntensity: .72, fog: "#c7bf82", exposure: 1.15, shadowIntensity: .93, envIntensity: .22 },
-  { el: 0, sunColor: "#ffb876", sunIntensity: 1.1, hemiSky: "#d9c2b2", hemiGround: "#8f9c7e", hemiIntensity: .7, fog: "#b9b2a6", exposure: 1.12, shadowIntensity: .45, envIntensity: .2 },
-  { el: -6, sunColor: "#a9bde0", sunIntensity: .55, hemiSky: "#5a72a6", hemiGround: "#2d3a52", hemiIntensity: .75, fog: "#22355a", exposure: 1.0, shadowIntensity: .45, envIntensity: .14 },
+  { el: 35, sunColor: "#fff0d6", sunIntensity: 2.45, hemiSky: "#ffffff", hemiGround: "#b3ac78", hemiIntensity: .66, fog: "#c3bd78", exposure: 1.15, shadowIntensity: .97, envIntensity: .22, waterSky: "#9ccbe6" },
+  { el: 12, sunColor: "#ffe2bd", sunIntensity: 1.8, hemiSky: "#fff6ea", hemiGround: "#b3ac78", hemiIntensity: .72, fog: "#c7bf82", exposure: 1.15, shadowIntensity: .93, envIntensity: .22, waterSky: "#c3d6da" },
+  { el: 0, sunColor: "#ffb876", sunIntensity: 1.1, hemiSky: "#d9c2b2", hemiGround: "#8f9c7e", hemiIntensity: .7, fog: "#b9b2a6", exposure: 1.12, shadowIntensity: .45, envIntensity: .2, waterSky: "#cdc6cc" },
+  { el: -6, sunColor: "#a9bde0", sunIntensity: .55, hemiSky: "#5a72a6", hemiGround: "#2d3a52", hemiIntensity: .75, fog: "#22355a", exposure: 1.0, shadowIntensity: .45, envIntensity: .14, waterSky: "#324465" },
 ];
 function presetAt(el) {
   if (el >= PRESETS[0].el) return { ...PRESETS[0] };
@@ -68,7 +68,14 @@ export function weatherOf(w) {
   else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || (c >= 95 && c <= 99)) { cloud = .9; precip = "rain"; }
   else if ((c >= 71 && c <= 77) || c === 85 || c === 86) { cloud = .9; precip = "snow"; }
   const kmh = typeof w.windKmh === "number" ? w.windKmh : 0;
-  return { cloud, precip, windDir: typeof w.windDeg === "number" ? windToScene(w.windDeg) : CALM.windDir, windStrength: clamp(kmh / 45, .15, 1), tempC: typeof w.temp === "number" ? w.temp : CALM.tempC };
+  return { cloud, precip, foggy: c === 45 || c === 48, windDir: typeof w.windDeg === "number" ? windToScene(w.windDeg) : CALM.windDir, windStrength: clamp(kmh / 45, .15, 1), tempC: typeof w.temp === "number" ? w.temp : CALM.tempC };
+}
+
+/** Ground mist, 0..1: a calm morning round sunrise, or a foggy forecast; rain, snow and wind clear the morning kind. */
+export function mistAt({ elevation, morning, windStrength = .15, precip = "none", foggy = false }) {
+  if (foggy) return 1;
+  if (!morning || precip !== "none") return 0;
+  return .7 * clamp((elevation + 4) / 6, 0, 1) * clamp((18 - elevation) / 10, 0, 1) * clamp((.6 - windStrength) / .3, 0, 1);
 }
 
 /** The whole light/weather state Grove3D applies. */
@@ -88,13 +95,14 @@ export function skyState({ date = new Date(), lat = 50, lng = null, weather = nu
     sunDir: dir, sunColor: p.sunColor, sunIntensity: p.sunIntensity * (1 - .55 * flat),
     hemiSky: p.hemiSky, hemiGround: p.hemiGround, hemiIntensity: p.hemiIntensity + .25 * flat,
     fog: p.fog, fogNear: 1 - .35 * flat, exposure: p.exposure, shadowIntensity: p.shadowIntensity * (1 - .3 * flat), envIntensity: p.envIntensity,
+    waterSky: mixHex(p.waterSky, night > .5 ? "#1d2a44" : "#c4ccd0", .8 * flat), mist: mistAt({ elevation: el, morning: pos.azimuth < 180, windStrength: wx.windStrength, precip: wx.precip, foggy: wx.foggy }),
     night, elevation: el, cloud: wx.cloud, precip: wx.precip, windDir: wx.windDir, windStrength: wx.windStrength, tempC: wx.tempC, reduced,
   };
 }
 
 export const FIXED_SKY = Object.freeze({
   sunDir: REF_VEC, sunColor: PRESETS[0].sunColor, sunIntensity: 2.45, hemiSky: "#ffffff", hemiGround: "#b3ac78", hemiIntensity: .66,
-  fog: "#c3bd78", fogNear: 1, exposure: 1.15, shadowIntensity: .97, envIntensity: .22, night: 0, elevation: 55, cloud: 0, precip: "none",
+  fog: "#c3bd78", fogNear: 1, exposure: 1.15, shadowIntensity: .97, envIntensity: .22, waterSky: PRESETS[0].waterSky, mist: 0, night: 0, elevation: 55, cloud: 0, precip: "none",
   windDir: CALM.windDir, windStrength: .15, tempC: 15, reduced: false,
 });
 

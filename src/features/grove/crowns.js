@@ -23,7 +23,9 @@ const HABIT = {
 export const CROWN_HABITS = Object.keys(HABIT);
 // triangle budget [full detail, phone farm tier]; an icosphere of detail n has 20 (n + 1)² triangles
 export const CROWN_TRIS = { tree: [1280, 500], shrub: [320, 180] };
-const DETAILS = { tree: [7, 4], shrub: [3, 2] };
+const DETAILS = { tree: [6, 3], shrub: [2, 1] };
+// leaves standing out of the skin, four triangles each (both sides); together with the skin they fill the budget above
+const LEAVES = { tree: [74, 44], shrub: [34, 24] };
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const cache = new Map();
 
@@ -49,8 +51,27 @@ export function crownGeo(habit = "round", variant = 0) {
   for (let i = 0; i < n; i++) { let y = p.getY(i) / far; if (y < H.base) y = H.base + (y - H.base) * .35; y *= H.sy; p.setXYZ(i, p.getX(i) / far * H.sx, y, p.getZ(i) / far * H.sx); lo = Math.min(lo, y); hi = Math.max(hi, y); }
   const uv = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const h = (p.getY(i) - lo) / (hi - lo); uv[i * 2] = 2 + (.6 + .4 * crease[i]) * (.62 + .5 * smooth(0, 1, h)); uv[i * 2 + 1] = h; }
-  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); geo.userData.shared = true; cache.set(key, geo);
+  geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals();
+  const leafy = withLeaves(geo, LEAVES[kind][DETAIL.value >= 1 ? 0 : 1], seed, kind === "tree" ? .15 : .2); geo.dispose(); geo = leafy;
+  geo.userData.shared = true; cache.set(key, geo);
   return geo;
+}
+/* The outline of a real crown is made of leaves. Folded blades stand out of the skin, spread evenly by the golden angle;
+   both faces carry the crown's own outward normal, so a blade is lit like the leaves round it and never flashes dark. */
+function withLeaves(geo, count, seed, size) {
+  const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, n0 = P.count, pos = [...P.array], nor = [...N.array], uv = [...U.array], idx = [...geo.index.array];
+  const n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  for (let k = 0; k < count; k++) {
+    const y = 1 - 1.25 * ((k + .5) / count), rr = Math.sqrt(Math.max(0, 1 - y * y)), t = k * 2.39996 + seed; let best = 0, bd = -2;
+    for (let i = 0; i < n0; i++) { const l = Math.hypot(P.getX(i), P.getY(i), P.getZ(i)) || 1, d = (P.getX(i) * Math.cos(t) * rr + P.getY(i) * y + P.getZ(i) * Math.sin(t) * rr) / l; if (d > bd) { bd = d; best = i; } }
+    n.set(N.getX(best), N.getY(best), N.getZ(best)); const spin = srand(seed + k * 3.7) * 6.283, len = size * (.75 + srand(seed + k * 5.1) * .6), w = len * .34;
+    a.crossVectors(n, Math.abs(n.y) > .9 ? a.set(1, 0, 0) : up).normalize(); b.crossVectors(n, a); // two directions along the skin
+    const dx = a.clone().multiplyScalar(Math.cos(spin)).addScaledVector(b, Math.sin(spin)), side = new THREE.Vector3().crossVectors(n, dx), root = new THREE.Vector3(P.getX(best), P.getY(best), P.getZ(best)).addScaledVector(n, -.02);
+    const mid = root.clone().addScaledVector(dx, len * .45).addScaledVector(n, len * .5), tip = root.clone().addScaledVector(dx, len).addScaledVector(n, len * .62), base = pos.length / 3, shade = Math.min(1.12, U.getX(best) - 2 + .1);
+    [root, mid.clone().addScaledVector(side, w), mid.clone().addScaledVector(side, -w), tip].forEach((v) => { pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); uv.push(2 + shade, .5); });
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2, base, base + 2, base + 1, base + 1, base + 2, base + 3);
+  }
+  const out = new THREE.BufferGeometry(); out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); out.setIndex(idx); return out;
 }
 
 /* One clipped hedge run along x, centred, standing on y = 0: battered sides, rounded shoulders, a gently domed top,
