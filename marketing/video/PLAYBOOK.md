@@ -30,6 +30,11 @@ video. Sources are at the end.
 ## 2. Body: real app, real movement
 - Real screens only, recorded frame by frame from the live app: real taps,
   typing, scrolling, map drags, zooms, pop-ups. No mock-ups or stills.
+- One exception, agreed 29 Dec 2026: a 3D shot may open the video as the
+  hook, when it shows what a camera cannot (roots under the soil, a season in
+  5 seconds, a frost night). Then cut to the real app, which carries the rest.
+  It may come back for the last frame, to close the loop (section 3).
+  How to make one: `~/Projects/video-engine/shared/3d/README.md`.
 - Something changes every 1–2 seconds: a tap, scroll, cut or zoom. Slow setup
   steps are speed-ramped (1.8–2.5×). Payoff moments play at real speed.
 - A finger dot and ripple on every tap, a small punch-in zoom on each tap, and
@@ -74,6 +79,9 @@ video. Sources are at the end.
   performance stalls.
 - No fake reviews, no fake user counts, no "I made £X" claims the app can't
   back up.
+- A 3D hook is an illustration. Never present it as a real harvest, a real
+  farm or an app screen. If it could be taken for one, write "3D illustration"
+  on it.
 
 ## 7. Series plan
 **"Building a farm from zero"** (one continuous farm, one feature per part):
@@ -101,6 +109,8 @@ seconds", "Balcony vs backyard vs farm", "How much food does 4×8 m grow",
 - [ ] Ends on the opening frame (loop) with a cliffhanger line
 - [ ] 20–35 seconds
 - [ ] Only real, live features; numbers match the app
+- [ ] A 3D shot is used only as the hook and the loop's last frame, and is
+      labelled if it could be taken for a real harvest or farm
 - [ ] Post caption starts with the keyword; pinned comment written; hashtags set
 - [ ] AI label decision made
 
